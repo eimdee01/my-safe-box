@@ -3,14 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Safe Box</title>
+<title>My Safe Box - Shared</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1115;color:#fff;padding:16px}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px}
 h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
-label{font-size:13px;color:#9aa3b2;display:block;margin:10px 0 6px}
-input[type=text],input[type=password],input[type=number]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff}
 button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
 button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
@@ -18,12 +16,8 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 .item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;box-shadow:0 4px 20px rgba(0,0,0,.3)}
 .item img{width:100%;height:160px;object-fit:cover;display:block}
 .item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
-#status{font-size:13px;color:#a3e635;margin-top:10px;min-height:18px}
-.hidden{display:none}
 #lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-#lockScreen h2{font-size:32px;margin:0 0 8px}
-#lockScreen p{color:#9aa3b2;font-size:14px}
-#lockScreen input{max-width:280px;text-align:center;font-size:22px;letter-spacing:8px}
+#lockScreen input{max-width:280px;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:22px;letter-spacing:8px}
 #lockScreen button{max-width:280px}
 .topbar{display:flex;justify-content:space-between;align-items:center}
 .topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
@@ -32,77 +26,44 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 <body>
 
 <div id="lockScreen">
-  <h2>🔒 My Safe Box</h2>
-  <p id="lockText">Enter your 4-digit PIN to unlock</p>
+  <h2 style="font-size:32px">🔒 My Safe Box</h2>
+  <p style="color:#9aa3b2" id="lockText">Enter shared PIN to open</p>
   <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
   <button onclick="unlock()">Unlock 🔓</button>
-  <p id="lockError" style="color:#e74c3c;font-size:13px;min-height:18px"></p>
-  <button class="secondary" style="max-width:280px;font-size:12px" onclick="resetPin()">Forgot PIN? Reset (clears saved login)</button>
+  <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
 </div>
 
 <div class="topbar"><h1 style="margin:0">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
-<p class="sub">Your private pictures, safe in the cloud.</p>
+<p class="sub">Shared album — anyone with the link can upload.</p>
 
-<div class="card" id="setupCard">
-  <b>1. Connect Your Supabase</b>
-  <label>Project URL</label>
-  <input id="url" type="text" placeholder="https://xxx.supabase.co">
-  <label>anon public key (eyJ...)</label>
-  <input id="key" type="password" placeholder="eyJh...">
-  <button onclick="connect()">Connect & Load My Box</button>
-  <div id="status"></div>
-  <p style="font-size:12px;color:#9aa3b2">Saved only on THIS phone. Never sent anywhere else.</p>
-</div>
-
-<div class="card hidden" id="uploadCard">
-  <b>2. Upload a Picture</b>
+<div class="card">
+  <b>Upload a Picture</b>
   <input type="file" id="file" accept="image/*" style="margin-top:12px">
-  <button onclick="upload()">Upload to My Safe Box ⬆️</button>
+  <button onclick="upload()">Upload ⬆️</button>
   <div id="uploadStatus"></div>
   <button class="secondary" onclick="load()">↻ Refresh Gallery</button>
 </div>
-
 <div id="gallery" class="grid"></div>
 
 <script>
-let supabaseClient=null;
-const BUCKET='My Safe Box';
-const savedUrl=localStorage.getItem('msb_url');
-const savedKey=localStorage.getItem('msb_key');
-if(savedUrl) document.getElementById('url').value=savedUrl;
-if(savedKey) document.getElementById('key').value=savedKey;
+// *** PASTE YOUR KEYS HERE - REPLACE THE TEXT IN QUOTES ***
+const SUPABASE_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
+const SHARED_PIN = "2233"; // <-- CHANGE THIS to the PIN you want to share with friends
+const BUCKET = 'My Safe Box';
+
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 function unlock(){
   const pin=document.getElementById('pinInput').value.trim();
-  const savedPin=localStorage.getItem('msb_pin');
-  if(!savedPin){
-    if(pin.length<4){document.getElementById('lockError').textContent='Choose at least 4 digits';return;}
-    localStorage.setItem('msb_pin',pin);
-    document.getElementById('lockScreen').style.display='none';
-    return;
-  }
-  if(pin===savedPin){document.getElementById('lockScreen').style.display='none';document.getElementById('lockError').textContent='';}
+  if(pin===SHARED_PIN){document.getElementById('lockScreen').style.display='none';}
   else{document.getElementById('lockError').textContent='Wrong PIN ❌';}
 }
-function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';document.getElementById('lockText').textContent='Enter your 4-digit PIN to unlock';}
-function resetPin(){if(confirm('Reset PIN? You will need to re-enter Supabase keys.')){localStorage.removeItem('msb_pin');localStorage.removeItem('msb_url');localStorage.removeItem('msb_key');location.reload();}}
-if(!localStorage.getItem('msb_pin')){document.getElementById('lockText').textContent='Create a PIN (first time only) - Remember it!';}
+function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';}
 
-function connect(){
-  const url=document.getElementById('url').value.trim();
-  const key=document.getElementById('key').value.trim();
-  if(!url||!key){document.getElementById('status').textContent='Paste both URL and key first';return;}
-  localStorage.setItem('msb_url',url);
-  localStorage.setItem('msb_key',key);
-  supabaseClient=window.supabase.createClient(url,key);
-  document.getElementById('status').textContent='Connected ✅';
-  document.getElementById('uploadCard').classList.remove('hidden');
-  load();
-}
 async function upload(){
   const f=document.getElementById('file').files[0];
   if(!f){alert('Choose a picture first');return;}
-  if(!supabaseClient){alert('Connect first');return;}
   document.getElementById('uploadStatus').textContent='Uploading...';
   const name=Date.now()+'_'+f.name.replace(/\s/g,'_');
   const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
@@ -111,10 +72,9 @@ async function upload(){
   load();
 }
 async function load(){
-  if(!supabaseClient) return;
-  const {data,error}=await supabaseClient.storage.from(BUCKET).list('',{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  const {data}=await supabaseClient.storage.from(BUCKET).list('',{limit:100,sortBy:{column:'created_at',order:'desc'}});
   const g=document.getElementById('gallery'); g.innerHTML='';
-  if(error||!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">No pictures yet. Upload your first one above.</p>';return;}
+  if(!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">No pictures yet.</p>';return;}
   data.forEach(file=>{
     const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(file.name);
     const div=document.createElement('div'); div.className='item';
@@ -122,12 +82,8 @@ async function load(){
     g.appendChild(div);
   });
 }
-async function del(name){
-  if(!confirm('Delete this picture?')) return;
-  await supabaseClient.storage.from(BUCKET).remove([name]);
-  load();
-}
-if(savedUrl&&savedKey){connect();}
+async function del(name){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([name]); load(); }
+load();
 </script>
 </body>
 </html>
