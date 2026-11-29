@@ -10,25 +10,43 @@
 h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
 label{font-size:13px;color:#9aa3b2;display:block;margin:10px 0 6px}
-input[type=text],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff}
-button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px}
+input[type=text],input[type=password],input[type=number]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:#1a1e26;border-radius:14px;overflow:hidden;border:1px solid #2a2f3a}
-.item img{width:100%;height:140px;object-fit:cover;display:block}
-.item div{padding:8px;font-size:12px;word-break:break-all;color:#cbd5e1}
+button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.item img{width:100%;height:160px;object-fit:cover;display:block}
+.item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
 #status{font-size:13px;color:#a3e635;margin-top:10px;min-height:18px}
 .hidden{display:none}
+#lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#lockScreen h2{font-size:32px;margin:0 0 8px}
+#lockScreen p{color:#9aa3b2;font-size:14px}
+#lockScreen input{max-width:280px;text-align:center;font-size:22px;letter-spacing:8px}
+#lockScreen button{max-width:280px}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
 </style>
 </head>
 <body>
-<h1>🔒 My Safe Box</h1>
+
+<div id="lockScreen">
+  <h2>🔒 My Safe Box</h2>
+  <p id="lockText">Enter your 4-digit PIN to unlock</p>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+  <button onclick="unlock()">Unlock 🔓</button>
+  <p id="lockError" style="color:#e74c3c;font-size:13px;min-height:18px"></p>
+  <button class="secondary" style="max-width:280px;font-size:12px" onclick="resetPin()">Forgot PIN? Reset (clears saved login)</button>
+</div>
+
+<div class="topbar"><h1 style="margin:0">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
 <p class="sub">Your private pictures, safe in the cloud.</p>
 
 <div class="card" id="setupCard">
   <b>1. Connect Your Supabase</b>
   <label>Project URL</label>
-  <input id="url" type="text" placeholder="https://kahdkupoqeisfngenprt.supabase.co">
+  <input id="url" type="text" placeholder="https://xxx.supabase.co">
   <label>anon public key (eyJ...)</label>
   <input id="key" type="password" placeholder="eyJh...">
   <button onclick="connect()">Connect & Load My Box</button>
@@ -53,6 +71,22 @@ const savedUrl=localStorage.getItem('msb_url');
 const savedKey=localStorage.getItem('msb_key');
 if(savedUrl) document.getElementById('url').value=savedUrl;
 if(savedKey) document.getElementById('key').value=savedKey;
+
+function unlock(){
+  const pin=document.getElementById('pinInput').value.trim();
+  const savedPin=localStorage.getItem('msb_pin');
+  if(!savedPin){
+    if(pin.length<4){document.getElementById('lockError').textContent='Choose at least 4 digits';return;}
+    localStorage.setItem('msb_pin',pin);
+    document.getElementById('lockScreen').style.display='none';
+    return;
+  }
+  if(pin===savedPin){document.getElementById('lockScreen').style.display='none';document.getElementById('lockError').textContent='';}
+  else{document.getElementById('lockError').textContent='Wrong PIN ❌';}
+}
+function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';document.getElementById('lockText').textContent='Enter your 4-digit PIN to unlock';}
+function resetPin(){if(confirm('Reset PIN? You will need to re-enter Supabase keys.')){localStorage.removeItem('msb_pin');localStorage.removeItem('msb_url');localStorage.removeItem('msb_key');location.reload();}}
+if(!localStorage.getItem('msb_pin')){document.getElementById('lockText').textContent='Create a PIN (first time only) - Remember it!';}
 
 function connect(){
   const url=document.getElementById('url').value.trim();
@@ -84,7 +118,7 @@ async function load(){
   data.forEach(file=>{
     const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(file.name);
     const div=document.createElement('div'); div.className='item';
-    div.innerHTML=`<img src="${pub.publicUrl}"><div>${file.name}</div><button class="danger" onclick="del('${file.name}')">Delete</button>`;
+    div.innerHTML=`<img src="${pub.publicUrl}"><div>${file.name}</div><a href="${pub.publicUrl}" download="${file.name}"><button class="download">⬇️ Download</button></a><button class="danger" onclick="del('${file.name}')">Delete</button>`;
     g.appendChild(div);
   });
 }
