@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Safe Box - Shared</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My Safe Box</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px}
 h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
@@ -13,7 +14,7 @@ button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;co
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
 button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
 .item img{width:100%;height:160px;object-fit:cover;display:block}
 .item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
 #lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
@@ -27,14 +28,14 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 
 <div id="lockScreen">
   <h2 style="font-size:32px">🔒 My Safe Box</h2>
-  <p style="color:#9aa3b2" id="lockText">Enter shared PIN to open</p>
+  <p style="color:#9aa3b2" id="welcomeText">Enter shared PIN to open</p>
   <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
   <button onclick="unlock()">Unlock 🔓</button>
   <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
 </div>
 
 <div class="topbar"><h1 style="margin:0">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
-<p class="sub">Shared album — anyone with the link can upload.</p>
+<p class="sub" id="userText">Shared album — anyone with the link can upload.</p>
 
 <div class="card">
   <b>Upload a Picture</b>
@@ -46,13 +47,27 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 <div id="gallery" class="grid"></div>
 
 <script>
-// *** PASTE YOUR KEYS HERE - REPLACE THE TEXT IN QUOTES ***
+// *** PASTE YOUR KEYS HERE AGAIN ***
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
-const SHARED_PIN = "2233"; // <-- CHANGE THIS to the PIN you want to share with friends
+const SHARED_PIN = "1234"; // <-- CHANGE TO YOUR PIN
 const BUCKET = 'My Safe Box';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Telegram Mini App setup
+if (window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0f1115');
+  tg.setBackgroundColor('#0f1115');
+  const user = tg.initDataUnsafe?.user;
+  if (user) {
+    document.getElementById('welcomeText').textContent = 'Hi ' + (user.first_name || 'friend') + ' 👋 Enter shared PIN';
+    document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name);
+  }
+}
 
 function unlock(){
   const pin=document.getElementById('pinInput').value.trim();
@@ -69,6 +84,7 @@ async function upload(){
   const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
   if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;return;}
   document.getElementById('uploadStatus').textContent='Uploaded ✅';
+  if(window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
   load();
 }
 async function load(){
