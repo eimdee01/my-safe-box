@@ -17,6 +17,7 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 .item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
 .item img{width:100%;height:160px;object-fit:cover;display:block}
 .item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
+.uploader{font-size:11px;color:#00b894;font-weight:700;padding:0 10px;padding-top:8px}
 #lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #lockScreen input{max-width:280px;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:22px;letter-spacing:8px}
 #lockScreen button{max-width:280px}
@@ -54,8 +55,8 @@ const SHARED_PIN = "1234"; // <-- CHANGE TO YOUR PIN
 const BUCKET = 'My Safe Box';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = "Guest";
 
-// Telegram Mini App setup
 if (window.Telegram && window.Telegram.WebApp) {
   const tg = window.Telegram.WebApp;
   tg.ready();
@@ -64,8 +65,9 @@ if (window.Telegram && window.Telegram.WebApp) {
   tg.setBackgroundColor('#0f1115');
   const user = tg.initDataUnsafe?.user;
   if (user) {
+    currentUser = user.username ? "@" + user.username : (user.first_name || "Friend");
     document.getElementById('welcomeText').textContent = 'Hi ' + (user.first_name || 'friend') + ' 👋 Enter shared PIN';
-    document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name);
+    document.getElementById('userText').textContent = 'Logged in as ' + currentUser;
   }
 }
 
@@ -76,30 +78,28 @@ function unlock(){
 }
 function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';}
 
+function getUploaderFromName(fileName){
+  // Format is: @username__timestamp__original.jpg
+  if(fileName.includes('__')){
+    const parts=fileName.split('__');
+    return parts[0];
+  }
+  return "Unknown";
+}
+
 async function upload(){
   const f=document.getElementById('file').files[0];
   if(!f){alert('Choose a picture first');return;}
-  document.getElementById('uploadStatus').textContent='Uploading...';
-  const name=Date.now()+'_'+f.name.replace(/\s/g,'_');
+  document.getElementById('uploadStatus').textContent='Uploading as ' + currentUser + '...';
+  // Save uploader in filename so we can show it
+  const cleanUser = currentUser.replace(/[^a-zA-Z0-9_@]/g,'');
+  const name=cleanUser+'__'+Date.now()+'__'+f.name.replace(/\s/g,'_');
   const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
   if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;return;}
-  document.getElementById('uploadStatus').textContent='Uploaded ✅';
+  document.getElementById('uploadStatus').textContent='Uploaded ✅ as ' + currentUser;
   if(window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
   load();
 }
 async function load(){
   const {data}=await supabaseClient.storage.from(BUCKET).list('',{limit:100,sortBy:{column:'created_at',order:'desc'}});
-  const g=document.getElementById('gallery'); g.innerHTML='';
-  if(!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">No pictures yet.</p>';return;}
-  data.forEach(file=>{
-    const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(file.name);
-    const div=document.createElement('div'); div.className='item';
-    div.innerHTML=`<img src="${pub.publicUrl}"><div>${file.name}</div><a href="${pub.publicUrl}" download="${file.name}"><button class="download">⬇️ Download</button></a><button class="danger" onclick="del('${file.name}')">Delete</button>`;
-    g.appendChild(div);
-  });
-}
-async function del(name){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([name]); load(); }
-load();
-</script>
-</body>
-</html>
+  const g=document.getElementBy
