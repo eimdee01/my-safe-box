@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Safe Box</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1115;color:#fff;padding:16px}
+h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
+.card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
+label{font-size:13px;color:#9aa3b2;display:block;margin:10px 0 6px}
+input[type=text],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px}
+button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{background:#1a1e26;border-radius:14px;overflow:hidden;border:1px solid #2a2f3a}
+.item img{width:100%;height:140px;object-fit:cover;display:block}
+.item div{padding:8px;font-size:12px;word-break:break-all;color:#cbd5e1}
+#status{font-size:13px;color:#a3e635;margin-top:10px;min-height:18px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>🔒 My Safe Box</h1>
+<p class="sub">Your private pictures, safe in the cloud.</p>
+
+<div class="card" id="setupCard">
+  <b>1. Connect Your Supabase</b>
+  <label>Project URL</label>
+  <input id="url" type="text" placeholder="https://kahdkupoqeisfngenprt.supabase.co">
+  <label>anon public key (eyJ...)</label>
+  <input id="key" type="password" placeholder="eyJh...">
+  <button onclick="connect()">Connect & Load My Box</button>
+  <div id="status"></div>
+  <p style="font-size:12px;color:#9aa3b2">Saved only on THIS phone. Never sent anywhere else.</p>
+</div>
+
+<div class="card hidden" id="uploadCard">
+  <b>2. Upload a Picture</b>
+  <input type="file" id="file" accept="image/*" style="margin-top:12px">
+  <button onclick="upload()">Upload to My Safe Box ⬆️</button>
+  <div id="uploadStatus"></div>
+  <button class="secondary" onclick="load()">↻ Refresh Gallery</button>
+</div>
+
+<div id="gallery" class="grid"></div>
+
+<script>
+let supabaseClient=null;
+const BUCKET='My Safe Box';
+const savedUrl=localStorage.getItem('msb_url');
+const savedKey=localStorage.getItem('msb_key');
+if(savedUrl) document.getElementById('url').value=savedUrl;
+if(savedKey) document.getElementById('key').value=savedKey;
+
+function connect(){
+  const url=document.getElementById('url').value.trim();
+  const key=document.getElementById('key').value.trim();
+  if(!url||!key){document.getElementById('status').textContent='Paste both URL and key first';return;}
+  localStorage.setItem('msb_url',url);
+  localStorage.setItem('msb_key',key);
+  supabaseClient=window.supabase.createClient(url,key);
+  document.getElementById('status').textContent='Connected ✅';
+  document.getElementById('uploadCard').classList.remove('hidden');
+  load();
+}
+async function upload(){
+  const f=document.getElementById('file').files[0];
+  if(!f){alert('Choose a picture first');return;}
+  if(!supabaseClient){alert('Connect first');return;}
+  document.getElementById('uploadStatus').textContent='Uploading...';
+  const name=Date.now()+'_'+f.name.replace(/\s/g,'_');
+  const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
+  if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;return;}
+  document.getElementById('uploadStatus').textContent='Uploaded ✅';
+  load();
+}
+async function load(){
+  if(!supabaseClient) return;
+  const {data,error}=await supabaseClient.storage.from(BUCKET).list('',{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  const g=document.getElementById('gallery'); g.innerHTML='';
+  if(error||!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">No pictures yet. Upload your first one above.</p>';return;}
+  data.forEach(file=>{
+    const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(file.name);
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<img src="${pub.publicUrl}"><div>${file.name}</div><button class="danger" onclick="del('${file.name}')">Delete</button>`;
+    g.appendChild(div);
+  });
+}
+async function del(name){
+  if(!confirm('Delete this picture?')) return;
+  await supabaseClient.storage.from(BUCKET).remove([name]);
+  load();
+}
+if(savedUrl&&savedKey){connect();}
+</script>
+</body>
+</html>
