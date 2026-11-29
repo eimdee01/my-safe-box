@@ -117,7 +117,7 @@ async function load(){
   if(!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">Your vault is empty. Upload your first picture 🔒</p>';return;}
   data.forEach(file=>{
     const path = userFolder + '/' + file.name;
-    const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+    const {data:[STRIPPED]
     const div=document.createElement('div'); div.className='item';
     div.innerHTML=`<img src="${pub.publicUrl}"><div>👤 ${currentUserName} • ${file.name.split('_').slice(1).join('_')}</div><a href="${pub.publicUrl}" download="${file.name}"><button class="download">⬇️ Download</button></a><button class="danger" onclick="del('${path}')">Delete</button>`;
     g.appendChild(div);
