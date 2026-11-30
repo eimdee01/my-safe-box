@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>My Safe Box - Private</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>My Safe Box</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px}
 h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
@@ -33,10 +33,10 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
   <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
   <button id="unlockBtn" onclick="handlePin()">Unlock 🔓</button>
   <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
-  <p style="color:#666;font-size:11px" id="debugText"></p>
+  <p style="color:#888;font-size:11px" id="debugText">starting...</p>
 </div>
 <div class="topbar"><h1 style="margin:0">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
-<p class="sub" id="userText">Private vault — only you can see your pictures.</p>
+<p class="sub" id="userText">Private vault</p>
 <p><span class="badge">🔐 PRIVATE MODE</span></p>
 <div class="card">
   <b>Upload to YOUR Vault</b>
@@ -47,86 +47,70 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 </div>
 <div id="gallery" class="grid"></div>
 <script>
+let currentUserId = "guest";
+let currentUserName = "Guest";
+let userFolder = "guest";
+let supabaseClient = null;
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
 const BUCKET = 'My Safe Box';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let currentUserId = "guest";
-let currentUserName = "Guest";
-let isNewUser = true;
-let userFolder = "guest";
-try {
-  if (window.Telegram && window.Telegram.WebApp) {
-    const tg = window.Telegram.WebApp;
-    tg.ready(); tg.expand();
-    tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115');
-    const u = tg.initDataUnsafe?.user;
-    if (u) {
-      currentUserId = String(u.id);
-      currentUserName = u.username ? "@" + u.username : (u.first_name || "Friend");
-      userFolder = "private_" + currentUserId;
+// STEP 1 - Show name INSTANTLY, no Supabase, no waiting
+function showName(){
+  try{
+    if(window.Telegram && window.Telegram.WebApp){
+      const tg = window.Telegram.WebApp;
+      tg.ready(); tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if(u){
+        currentUserId = String(u.id);
+        currentUserName = u.username ? "@"+u.username : (u.first_name || "Friend");
+        userFolder = "private_"+currentUserId;
+      }
     }
-  }
-} catch(e) {}
-async function initLock(){
-  document.getElementById('debugText').textContent = "ID: " + currentUserId + " | " + currentUserName;
+  }catch(e){}
+  document.getElementById('debugText').textContent = "ID: "+currentUserId+" | "+currentUserName;
   if(currentUserId === "guest"){
-    document.getElementById('welcomeText').textContent = "Open from Telegram for private vault";
-    document.getElementById('lockSub').textContent = "Web preview uses Guest mode";
+    document.getElementById('welcomeText').textContent = "Guest Mode - Open from Telegram for private vault";
+    document.getElementById('lockSub').textContent = "Tap Enter as Guest";
     document.getElementById('unlockBtn').textContent = "Enter as Guest";
-    return;
+  } else {
+    document.getElementById('welcomeText').textContent = "Hi "+currentUserName+" 👋";
+    document.getElementById('lockSub').textContent = "Type PIN (4-6 digits) - first time will create it";
+    document.getElementById('unlockBtn').textContent = "Unlock / Create PIN 🔓";
+    document.getElementById('userText').textContent = "Private vault for "+currentUserName;
   }
-  document.getElementById('welcomeText').textContent = "Hi " + currentUserName + " 👋";
-  document.getElementById('lockSub').textContent = "Checking your PIN...";
-  try {
-    const {data, error} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
-    if(error && error.code !== 'PGRST116'){
-      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
-      document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
-      isNewUser = true;
-      return;
-    }
-    if(!data){
-      isNewUser = true;
-      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
-      document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
-    } else {
-      isNewUser = false;
-      document.getElementById('lockSub').textContent = "Enter YOUR personal PIN";
-      document.getElementById('unlockBtn').textContent = "Unlock 🔓";
-    }
-  } catch(e){
-    isNewUser = true;
-    document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
-    document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
-    document.getElementById('lockError').textContent = "Connection issue, try create PIN: " + e.message;
-  }
-  document.getElementById('userText').textContent = "Private vault for " + currentUserName;
+  try{
+    if(window.supabase) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }catch(e){ document.getElementById('lockError').textContent = "Supabase error: "+e.message; }
 }
+showName();
 async function handlePin(){
   const pin = document.getElementById('pinInput').value.trim();
   if(pin.length < 4){ document.getElementById('lockError').textContent = "PIN must be 4-6 digits"; return; }
   if(currentUserId === "guest"){ document.getElementById('lockScreen').style.display='none'; load(); return; }
-  if(isNewUser){
-    const {error} = await supabaseClient.from('user_pins').insert({telegram_id: currentUserId, username: currentUserName, pin: pin});
-    if(error){ document.getElementById('lockError').textContent = "Error: " + error.message; return; }
-    document.getElementById('lockScreen').style.display='none';
-    load();
-  } else {
+  if(!supabaseClient){ document.getElementById('lockError').textContent = "Supabase not loaded - check internet / key"; return; }
+  document.getElementById('lockError').textContent = "Checking...";
+  try{
     const {data} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
-    if(data && data.pin === pin){ document.getElementById('lockScreen').style.display='none'; load(); }
-    else { document.getElementById('lockError').textContent = 'Wrong PIN for ' + currentUserName + ' ❌'; }
-  }
+    if(!data){
+      const {error} = await supabaseClient.from('user_pins').insert({telegram_id: currentUserId, username: currentUserName, pin: pin});
+      if(error){ document.getElementById('lockError').textContent = "Error: "+error.message; return; }
+      document.getElementById('lockScreen').style.display='none'; load();
+    } else {
+      if(data.pin === pin){ document.getElementById('lockScreen').style.display='none'; load(); }
+      else { document.getElementById('lockError').textContent = 'Wrong PIN for '+currentUserName+' ❌'; }
+    }
+  }catch(e){ document.getElementById('lockError').textContent = "Error: "+e.message; }
 }
 function lock(){ document.getElementById('lockScreen').style.display='flex'; document.getElementById('pinInput').value=''; }
 async function upload(){
   const f=document.getElementById('file').files[0];
   if(!f){alert('Choose a picture first');return;}
-  document.getElementById('uploadStatus').textContent='Uploading to your private vault...';
+  document.getElementById('uploadStatus').textContent='Uploading...';
   const name = userFolder + '/' + Date.now() + '_' + f.name.replace(/\s/g,'_');
   const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
   if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;return;}
-  document.getElementById('uploadStatus').textContent='Uploaded ✅ to your vault';
+  document.getElementById('uploadStatus').textContent='Uploaded ✅';
   load();
 }
 async function load(){
@@ -141,8 +125,7 @@ async function load(){
     g.appendChild(div);
   });
 }
-async function del(path){ if(!confirm('Delete this from your vault?')) return; await supabaseClient.storage.from(BUCKET).remove([path]); load(); }
-initLock();
+async function del(path){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([path]); load(); }
 </script>
 </body>
 </html>
