@@ -28,11 +28,12 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 <body>
 <div id="lockScreen">
   <h2 style="font-size:32px">🔒 My Safe Box</h2>
-  <p style="color:#9aa3b2" id="welcomeText">Loading...</p>
-  <p style="color:#9aa3b2;font-size:13px" id="lockSub"></p>
+  <p style="color:#9aa3b2" id="welcomeText">Hi 👋</p>
+  <p style="color:#9aa3b2;font-size:13px" id="lockSub">Enter your PIN</p>
   <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
   <button id="unlockBtn" onclick="handlePin()">Unlock 🔓</button>
   <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
+  <p style="color:#666;font-size:11px" id="debugText"></p>
 </div>
 <div class="topbar"><h1 style="margin:0">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
 <p class="sub" id="userText">Private vault — only you can see your pictures.</p>
@@ -52,36 +53,53 @@ const BUCKET = 'My Safe Box';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUserId = "guest";
 let currentUserName = "Guest";
-let isNewUser = false;
+let isNewUser = true;
 let userFolder = "guest";
-if (window.Telegram && window.Telegram.WebApp) {
-  const tg = window.Telegram.WebApp;
-  tg.ready(); tg.expand();
-  tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115');
-  const u = tg.initDataUnsafe?.user;
-  if (u) {
-    currentUserId = String(u.id);
-    currentUserName = u.username ? "@" + u.username : (u.first_name || "Friend");
-    userFolder = "private_" + currentUserId;
+try {
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready(); tg.expand();
+    tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115');
+    const u = tg.initDataUnsafe?.user;
+    if (u) {
+      currentUserId = String(u.id);
+      currentUserName = u.username ? "@" + u.username : (u.first_name || "Friend");
+      userFolder = "private_" + currentUserId;
+    }
   }
-}
+} catch(e) {}
 async function initLock(){
+  document.getElementById('debugText').textContent = "ID: " + currentUserId + " | " + currentUserName;
   if(currentUserId === "guest"){
-    document.getElementById('welcomeText').textContent = "Open this from Telegram to get your private vault";
+    document.getElementById('welcomeText').textContent = "Open from Telegram for private vault";
     document.getElementById('lockSub').textContent = "Web preview uses Guest mode";
     document.getElementById('unlockBtn').textContent = "Enter as Guest";
     return;
   }
   document.getElementById('welcomeText').textContent = "Hi " + currentUserName + " 👋";
-  const {data} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
-  if(!data){
+  document.getElementById('lockSub').textContent = "Checking your PIN...";
+  try {
+    const {data, error} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
+    if(error && error.code !== 'PGRST116'){
+      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
+      document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
+      isNewUser = true;
+      return;
+    }
+    if(!data){
+      isNewUser = true;
+      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
+      document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
+    } else {
+      isNewUser = false;
+      document.getElementById('lockSub').textContent = "Enter YOUR personal PIN";
+      document.getElementById('unlockBtn').textContent = "Unlock 🔓";
+    }
+  } catch(e){
     isNewUser = true;
     document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
     document.getElementById('unlockBtn').textContent = "Create My PIN ✅";
-  } else {
-    isNewUser = false;
-    document.getElementById('lockSub').textContent = "Enter YOUR personal PIN";
-    document.getElementById('unlockBtn').textContent = "Unlock 🔓";
+    document.getElementById('lockError').textContent = "Connection issue, try create PIN: " + e.message;
   }
   document.getElementById('userText').textContent = "Private vault for " + currentUserName;
 }
