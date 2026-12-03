@@ -12,6 +12,7 @@
 button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
 button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
+button.whatsapp{background:#25D366;color:#fff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
 .item img, .item video{width:100%;height:160px;object-fit:cover;display:block;background:#000}
@@ -25,6 +26,9 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 #changePinScreen{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #changePinScreen .box{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:20px;width:100%;max-width:320px}
 #changePinScreen input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:18px;letter-spacing:6px;margin-top:10px}
+#devScreen{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#devScreen .box{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:24px;width:100%;max-width:320px}
+.devAvatar{width:80px;height:80px;border-radius:50%;background:#6c5ce7;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;margin:0 auto 12px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
 input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
@@ -34,6 +38,7 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 .folderLabel{font-size:11px;color:#9aa3b2;background:#2a2f3a;display:inline-block;padding:3px 8px;border-radius:20px;margin:0 0 8px 10px}
 .progressBg{background:#2a2f3a;height:10px;border-radius:20px;overflow:hidden;margin-top:10px}
 .progressFill{background:#00b894;height:100%;width:0%;transition:width 0.5s;border-radius:20px}
+.footer{margin-top:24px;text-align:center}
 </style>
 </head>
 <body>
@@ -55,6 +60,16 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <p id="changePinError" style="color:#e74c3c;font-size:13px"></p>
 <button id="savePinBtn" type="button">Save New PIN</button>
 <button class="secondary" id="cancelPinBtn" type="button">Cancel</button>
+</div>
+</div>
+<div id="devScreen">
+<div class="box">
+<div class="devAvatar">E</div>
+<h2 style="margin:0">Eim Dee</h2>
+<p style="color:#9aa3b2;font-size:14px;margin:8px 0">Developer of My Safe Box</p>
+<p style="font-size:13px;color:#cbd5e1;line-height:1.5">Have a question, suggestion or need help? Chat with me directly on WhatsApp.</p>
+<button class="whatsapp" id="waBtn" type="button">Chat on WhatsApp</button>
+<button class="secondary" id="closeDevBtn" type="button">Close</button>
 </div>
 </div>
 <div class="topbar"><h1 style="margin:0;font-size:24px">My Safe Box</h1><div style="display:flex;gap:8px"><button id="changePinTopBtn" type="button">Change PIN</button><button id="lockTopBtn" type="button">Lock</button></div></div>
@@ -80,6 +95,10 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 </div>
 <div style="margin:0 0 10px;font-weight:700">Your Files <span id="fileCount" style="font-weight:400;color:#9aa3b2;font-size:13px"></span></div>
 <div id="gallery" class="grid"></div>
+<div class="footer">
+<p style="font-size:12px;color:#9aa3b2;margin-bottom:8px">Developed by Eim Dee</p>
+<button class="secondary" id="contactDevBtn" type="button" style="max-width:280px;margin:0 auto">Contact The Developer</button>
+</div>
 <script>
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
@@ -108,6 +127,9 @@ function openChangePin(){ document.getElementById('oldPin').value=''; document.g
 function closeChangePin(){ document.getElementById('changePinScreen').style.display='none'; }
 function saveNewPin(){ const oldPin = document.getElementById('oldPin').value.trim(); const newPin = document.getElementById('newPin').value.trim(); const confirmPin = document.getElementById('confirmPin').value.trim(); const err = document.getElementById('changePinError'); const saved = getSavedPin(); if(!saved){ err.textContent = 'You have no PIN yet. Please create one first.'; return; } if(oldPin !== saved){ err.textContent = 'Old PIN is wrong'; return; } if(!newPin || newPin.length < 4){ err.textContent = 'New PIN must be at least 4 numbers'; return; } if(newPin !== confirmPin){ err.textContent = 'New PINs do not match'; return; } if(newPin === oldPin){ err.textContent = 'New PIN is same as old PIN'; return; } localStorage.setItem(getPinKey(), newPin); closeChangePin(); alert('PIN changed successfully'); }
 function setTab(tab){ currentTab = tab; document.getElementById('tabAll').className = tab === 'All' ? 'active' : ''; document.getElementById('tabImages').className = tab === 'Images' ? 'active' : ''; document.getElementById('tabVideos').className = tab === 'Videos' ? 'active' : ''; document.getElementById('tabOther').className = tab === 'Other' ? 'active' : ''; load(); }
+function openDev(){ document.getElementById('devScreen').style.display='flex'; }
+function closeDev(){ document.getElementById('devScreen').style.display='none'; }
+function openWhatsApp(){ window.open('https://wa.me/2348100898767?text=' + encodeURIComponent('Hi Eim Dee, I am using My Safe Box and I need help'), '_blank'); }
 document.getElementById('unlockBtn').addEventListener('click', unlock);
 document.getElementById('resetLink').addEventListener('click', resetPin);
 document.getElementById('changePinTopBtn').addEventListener('click', openChangePin);
@@ -115,6 +137,9 @@ document.getElementById('lockTopBtn').addEventListener('click', lock);
 document.getElementById('savePinBtn').addEventListener('click', saveNewPin);
 document.getElementById('cancelPinBtn').addEventListener('click', closeChangePin);
 document.getElementById('refreshBtn').addEventListener('click', load);
+document.getElementById('contactDevBtn').addEventListener('click', openDev);
+document.getElementById('closeDevBtn').addEventListener('click', closeDev);
+document.getElementById('waBtn').addEventListener('click', openWhatsApp);
 document.getElementById('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 document.getElementById('tabAll').addEventListener('click', function(){ setTab('All'); });
 document.getElementById('tabImages').addEventListener('click', function(){ setTab('Images'); });
@@ -124,9 +149,4 @@ let isUploading = false;
 document.getElementById('file').addEventListener('change', function(){ const count = this.files.length; if(count === 0) return; if(isUploading){ alert('Please wait for current upload to finish'); return; } document.getElementById('selectedCount').textContent = count + ' file(s) selected - uploading...'; upload(); });
 if (window.Telegram && window.Telegram.WebApp) { const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); try{ tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); }catch(e){} const user = tg.initDataUnsafe?.user; if (user) { document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name) + ' - only you can see your files.'; } }
 async function upload(){ if(!supabaseClient){ alert('Supabase not connected. Check your key.'); return; } const files = document.getElementById('file').files; if(!files || files.length === 0){return;} isUploading = true; const status = document.getElementById('uploadStatus'); let success = 0; let failed = 0; for(let i = 0; i < files.length; i++){ const f = files[i]; if(f.size > 50 * 1024 * 1024){ failed++; status.textContent = f.name + ' is too large (over 50MB) - skipped'; continue; } const category = getCategory(f.name); status.textContent = 'Uploading ' + (i+1) + ' of ' + files.length + ' to ' + category + ' - ' + f.name; const fileName = Date.now()+'_'+i+'_'+f.name.replace(/\s/g,'_'); const fullPath = getUserFolder() + '/' + category + '/' + fileName; const {error} = await supabaseClient.storage.from(BUCKET).upload(fullPath, f); if(error){ failed++; } else { success++; } } if(failed === 0){ status.textContent = 'Uploaded ' + success + ' file(s)'; } else { status.textContent = 'Uploaded ' + success + ' file(s), ' + failed + ' failed'; } document.getElementById('file').value = ''; document.getElementById('selectedCount').textContent = ''; isUploading = false; load(); }
-async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getElementById('storageText').textContent = formatSize(totalBytes) + ' of 1 GB'; document.getElementById('storageBar').style.width = pct + '%'; if(pct > 80){ document.getElementById('storageBar').style.background = '#e74c3c'; } else if(pct > 50){ document.getElementById('storageBar').style.background = '#f1c40f'; } else { document.getElementById('storageBar').style.background = '#00b894'; } document.getElementById('storageDetail').textContent = 'Images: ' + countByCat.Images + ' files (' + formatSize(bytesByCat.Images) + ') • Videos: ' + countByCat.Videos + ' files (' + formatSize(bytesByCat.Videos) + ') • Other: ' + countByCat.Other + ' files (' + formatSize(bytesByCat.Other) + ') • ' + pct.toFixed(1) + '% used'; let filtered = allFiles; if(currentTab !== 'All'){ filtered = allFiles.filter(f => f.category === currentTab); } countEl.textContent = '(' + filtered.length + ' file(s) in ' + currentTab + ')'; if(filtered.length === 0){ g.innerHTML = '<p style="color:#9aa3b2">No files in ' + currentTab + ' yet</p>'; return; } for(let idx = 0; idx < filtered.length; idx++){ const file = filtered[idx]; const privateUrl = await getPrivateUrl(file.fullPath); if(!privateUrl) continue; const div=document.createElement('div'); div.className='item'; let media; if(isImageFile(file.name)){ media = document.createElement('img'); media.src = privateUrl; } else if(isVideoFile(file.name)){ media = document.createElement('video'); media.src = privateUrl; media.controls = true; media.preload = 'metadata'; media.playsInline = true; } else if(isAudioFile(file.name)){ media = document.createElement('div'); media.className = 'filePreview'; media.innerHTML = '<b>AUDIO</b><span>Tap Download to play</span>'; } else { media = document.createElement('div'); media.className = 'filePreview'; const label = getFileLabel(file.name); media.innerHTML = '<b>' + label + '</b><span>Tap Download to open</span>'; } const nameDiv=document.createElement('div'); nameDiv.textContent=file.name; const folderTag=document.createElement('span'); folderTag.className='folderLabel'; folderTag.textContent=file.category; const dlBtn=document.createElement('button'); dlBtn.className='download'; dlBtn.textContent='Download / Open'; dlBtn.addEventListener('click', async function(){ const freshUrl = await getPrivateUrl(file.fullPath); if(freshUrl) window.open(freshUrl, '_blank'); }); const delBtn=document.createElement('button'); delBtn.className='danger'; delBtn.textContent='Delete'; delBtn.addEventListener('click', function(){ del(file.fullPath); }); div.appendChild(media); div.appendChild(nameDiv); div.appendChild(folderTag); div.appendChild(dlBtn); div.appendChild(delBtn); g.appendChild(div); } }
-async function del(fullPath){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([fullPath]); load(); }
-updateLockScreen();
-</script>
-</body>
-</html>
+async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getElementById('storageText').textContent = formatSize(totalBytes) + ' of 1 GB'; document.getElementById('storageBar').style.width = pct + '%'; if(pct > 80){ document.getElementById('storageBar').style.background = '#e74c3c'; } else if(pct > 50){ document.getElementById('storageBar').style.background = '#f1c40f'; } else { document.getElementById('storageBar').style.background = '#00b894'; } document.getElementById('storageDetail').textContent = 'Images: ' + countByCat.Images + ' files (' + formatSize(bytesByCat.Images) + ') • Videos: ' + countByCat.Videos + ' files (' + formatSize(bytesByCat.Videos) + ') • Other: ' + countByCat.Other + ' files (' + formatSize(bytesByCat.Other) + ') • ' + pct.toFixed(1) + '% used'; let filtered = allFiles; if(currentTab !== 'All'){ filtered = allFiles.filter(f => f.category === currentTab); } countEl.textContent = '(' + filtered.length + ' file(s) in ' + currentTab + ')'; if(filtered.length === 0){ g.innerHTML = '<p style="color:#9aa3b2">No files in ' + currentTab + ' yet</p>'; return; } for(let idx = 0; idx < filtered.length; idx++){ const file = filtered[idx]; const privateUrl = await getPrivateUrl(file.fullPath); if(!privateUrl) continue; const div=document.createElement('div'); div.className='item'; let media; if(isImageFile(file.name)){ media = document.createElement('img'); media.src = privateUrl; } else if(isVideoFile(file.name)){ media = document.createElement('video'); media.src = privateUrl; media.controls = true; media.preload = 'metadata'; media.playsInline = true; } else if(isAudioFile(file.name)){ media = document.createElement('div'); media.className = 'filePreview'; media.innerHTML = '<b>AUDIO</b><span>Tap Download to play</span>'; } else { media = document.createElement('div'); media.className = 'filePreview'; const label = getFileLabel(file.name); media.innerHTML = '<b>' + label + '</b><span>Tap Download to open</span>'; } const nameDiv=document.createElement('div'); nameDiv.textContent=file.name; const folderTag=document.createElement('span'); folderTag.className='folderLabel'; folderTag.textContent=file.category; const dlBtn=document.createElement('button'); dlBtn.className='download'; dlBtn.textContent='Download / Open'; dlBtn.addEventListener
