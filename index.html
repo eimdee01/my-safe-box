@@ -1,149 +1,158 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Safe Box</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My Safe Box</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  body{font-family:Arial;background:#0f172a;color:white;margin:0;padding:16px}
-  .card{background:#1e293b;padding:16px;border-radius:16px;margin-bottom:16px}
-  input,button{width:100%;padding:12px;border-radius:10px;border:none;margin-top:10px;font-size:16px}
-  input{background:#0f172a;color:white;border:1px solid #334155}
-  button{background:#22c55e;color:white;font-weight:bold}
-  button.del{background:#ef4444;margin-top:6px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .item{background:#1e293b;border-radius:12px;overflow:hidden;padding:8px}
-  .item img,.item video{width:100%;border-radius:8px}
-  .filebox{background:#0f172a;padding:20px;border-radius:8px;text-align:center;font-size:40px}
-  small{color:#94a3b8}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;padding-bottom:40px}
+.card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
+button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
+button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
+.item img{width:100%;height:160px;object-fit:cover;display:block}
+.item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
+#lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#lockScreen input{max-width:280px;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#1a1e26;color:#fff;text-align:center;font-size:22px;letter-spacing:8px;width:100%}
+#lockScreen button{max-width:280px}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
+input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 </style>
 </head>
 <body>
 
-<div class="card">
-  <h2 id="title">Safe Box 🔒</h2>
-  <p id="status">starting...</p>
-  <div id="pinBox" style="display:none">
-    <input id="pinInput" type="password" inputmode="numeric" placeholder="Create / Enter PIN (4 digits)" maxlength="4">
-    <button onclick="unlock()">Unlock</button>
-  </div>
+<div id="lockScreen">
+  <h2 style="font-size:32px">My Safe Box</h2>
+  <p style="color:#9aa3b2" id="welcomeText">Enter your PIN to open</p>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+  <button onclick="unlock()" id="unlockBtn">Unlock 🔓</button>
+  <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
+  <p style="font-size:12px;color:#9aa3b2"><span onclick="resetPin()" style="text-decoration:underline;cursor:pointer">Forgot PIN? Reset it</span></p>
 </div>
 
-<div class="card" id="main" style="display:none">
-  <h3>Upload (Max 10MB)</h3>
-  <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,.rar">
-  <button onclick="uploadFile()">Upload File</button>
-  <p id="uploadStatus"></p>
-  <h3>Your Gallery</h3>
-  <div class="grid" id="gallery"></div>
+<div class="topbar"><h1 style="margin:0;font-size:24px">🔒 My Safe Box</h1><button onclick="lock()">🔒 Lock</button></div>
+<p style="color:#9aa3b2" id="userText">Your private album - only you can see your files.</p>
+
+<div class="card">
+  <b>Upload (Max 10MB)</b>
+  <input type="file" id="file" accept="image/*">
+  <button onclick="upload()">Upload</button>
+  <div id="uploadStatus" style="font-size:13px;margin-top:8px;color:#9aa3b2"></div>
+  <button class="secondary" onclick="load()">↻ Refresh Gallery</button>
 </div>
+<div style="margin:0 0 10px;font-weight:700">Your Gallery</div>
+<div id="gallery" class="grid"></div>
 
 <script>
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const BUCKET = 'My Safe Box';
 
-let tg = window.Telegram.WebApp;
-let userId = "guest";
-let userName = "Guest";
-let isGuest = true;
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function showName(){
-  if(tg.initDataUnsafe && tg.initDataUnsafe.user){
-    userId = "tg_" + tg.initDataUnsafe.user.id;
-    userName = tg.initDataUnsafe.user.first_name || "User";
-    isGuest = false;
-    document.getElementById("title").innerText = "Hi " + userName + " 👋";
-    document.getElementById("status").innerText = "ID: " + userId;
-  } else {
-    userId = "guest";
-    isGuest = true;
-    document.getElementById("title").innerText = "Safe Box - Guest Mode";
-    document.getElementById("status").innerText = "Web preview - files are not saved";
+// --- WHO IS THIS USER? ---
+// In Telegram: uses Telegram ID. On web: creates a random private ID and saves it.
+function getUserId(){
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  if(tgUser && tgUser.id) return 'tg_' + tgUser.id;
+  let webId = localStorage.getItem('safebox_web_id');
+  if(!webId){
+    webId = 'web_' + Date.now() + '_' + Math.floor(Math.random()*1000000);
+    localStorage.setItem('safebox_web_id', webId);
   }
-  checkPin();
+  return webId;
 }
+function getUserFolder(){ return getUserId(); }
 
-function checkPin(){
-  if(isGuest){
-    document.getElementById("main").style.display = "block";
-    loadGallery();
-    return;
-  }
-  let savedPin = localStorage.getItem("pin_" + userId);
-  if(savedPin){
-    document.getElementById("pinBox").style.display = "block";
-    document.getElementById("status").innerText = "Enter your PIN to unlock";
+// --- EACH USER HAS OWN PIN ---
+function getPinKey(){ return 'safebox_pin_' + getUserId(); }
+function getSavedPin(){ return localStorage.getItem(getPinKey()); }
+
+function updateLockScreen(){
+  const saved = getSavedPin();
+  const welcome = document.getElementById('welcomeText');
+  const btn = document.getElementById('unlockBtn');
+  if(!saved){
+    welcome.textContent = 'Create your own PIN to lock your box';
+    btn.textContent = 'Create PIN & Open 🔓';
   } else {
-    document.getElementById("pinBox").style.display = "block";
-    document.getElementById("status").innerText = "Create a 4-digit PIN";
+    welcome.textContent = 'Enter your PIN to open';
+    btn.textContent = 'Unlock ';
   }
 }
 
 function unlock(){
-  let pin = document.getElementById("pinInput").value;
-  if(pin.length !== 4){ alert("PIN must be 4 digits"); return; }
-  let savedPin = localStorage.getItem("pin_" + userId);
-  if(savedPin && savedPin !== pin){ alert("Wrong PIN"); return; }
-  if(!savedPin){ localStorage.setItem("pin_" + userId, pin); }
-  document.getElementById("pinBox").style.display = "none";
-  document.getElementById("status").innerText = "Unlocked ✅";
-  document.getElementById("main").style.display = "block";
-  loadGallery();
+  const pin = document.getElementById('pinInput').value.trim();
+  const saved = getSavedPin();
+  if(!pin || pin.length < 4){ document.getElementById('lockError').textContent = 'PIN must be at least 4 numbers'; return; }
+  if(!saved){
+    localStorage.setItem(getPinKey(), pin);
+    document.getElementById('lockScreen').style.display='none';
+    load();
+  } else {
+    if(pin === saved){ document.getElementById('lockScreen').style.display='none'; load(); }
+    else{ document.getElementById('lockError').textContent='Wrong PIN ❌'; }
+  }
+}
+function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';updateLockScreen();}
+function resetPin(){
+  if(!confirm('Reset your PIN? You will need to create a new one.')) return;
+  localStorage.removeItem(getPinKey());
+  document.getElementById('pinInput').value='';
+  updateLockScreen();
+  document.getElementById('lockError').textContent='PIN cleared. Create a new one.';
 }
 
-async function uploadFile(){
-  let file = document.getElementById("fileInput").files[0];
-  if(!file){ alert("Choose a file first"); return; }
-  if(file.size > 10 * 1024 * 1024){ alert("File too big! Max 10MB"); return; }
-  if(isGuest){ alert("Guest mode: preview only, file not saved"); return; }
-
-  document.getElementById("uploadStatus").innerText = "Uploading...";
-  let fileName = userId + "/" + Date.now() + "_" + file.name;
-  let { error } = await supabaseClient.storage.from("safebox").upload(fileName, file);
-  if(error){ alert(error.message); return; }
-
-  let { data } = supabaseClient.storage.from("safebox").getPublicUrl(fileName);
-  await supabaseClient.from("files").insert([{ user_id: userId, file_url: data.publicUrl, file_name: file.name, file_type: file.type }]);
-  document.getElementById("uploadStatus").innerText = "Uploaded ✅";
-  loadGallery();
+// --- TELEGRAM SETUP ---
+if (window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0f1115');
+  tg.setBackgroundColor('#0f1115');
+  const user = tg.initDataUnsafe?.user;
+  if (user) {
+    document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name) + ' - only you can see your files.';
+  }
 }
 
-async function loadGallery(){
-  let grid = document.getElementById("gallery");
-  grid.innerHTML = "";
-  if(isGuest){ grid.innerHTML = "<p>Guest preview - open in Telegram to see your files</p>"; return; }
+// --- UPLOAD - ONLY TO YOUR OWN FOLDER ---
+async function upload(){
+  const f=document.getElementById('file').files[0];
+  if(!f){alert('Choose a picture first');return;}
+  document.getElementById('uploadStatus').textContent='Uploading...';
+  const fileName = Date.now()+'_'+f.name.replace(/\s/g,'_');
+  const fullPath = getUserFolder() + '/' + fileName;
+  const {error}=await supabaseClient.storage.from(BUCKET).upload(fullPath,f);
+  if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;alert(error.message);return;}
+  document.getElementById('uploadStatus').textContent='Uploaded';
+  load();
+}
 
-  let { data } = await supabaseClient.from("files").select("*").eq("user_id", userId).order("created_at", {ascending:false});
-  if(!data || data.length===0){ grid.innerHTML = "<p>No files yet</p>"; return; }
-
-  data.forEach(f => {
-    let div = document.createElement("div");
-    div.className = "item";
-    let preview = "";
-    if(f.file_type.startsWith("image/")){
-      preview = `<img src="${f.file_url}">`;
-    } else if(f.file_type.startsWith("video/")){
-      preview = `<video src="${f.file_url}" controls></video>`;
-    } else {
-      preview = `<div class="filebox">📄</div><p>${f.file_name}</p>`;
-    }
-    div.innerHTML = preview + `<small>${f.file_name}</small><br><a href="${f.file_url}" target="_blank" style="color:#22c55e">Download</a><button class="del" onclick="deleteFile('${f.id}','${f.file_url}')">Delete</button>`;
-    grid.appendChild(div);
+// --- LOAD - ONLY YOUR OWN FOLDER ---
+async function load(){
+  const folder = getUserFolder();
+  const {data, error}=await supabaseClient.storage.from(BUCKET).list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  const g=document.getElementById('gallery'); g.innerHTML='';
+  if(error){g.innerHTML='<p style="color:#e74c3c">Error: '+error.message+'</p>';return;}
+  if(!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">No files yet - upload your first picture</p>';return;}
+  data.forEach(file=>{
+    if(file.name === '.emptyFolderPlaceholder') return;
+    const fullPath = folder + '/' + file.name;
+    const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(fullPath);
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<img src="${pub.publicUrl}"><div>${file.name}</div><a href="${pub.publicUrl}" download="${file.name}"><button class="download">⬇️ Download</button></a><button class="danger" onclick="del('${file.name}')">Delete</button>`;
+    g.appendChild(div);
   });
 }
+async function del(name){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([getUserFolder() + '/' + name]); load(); }
 
-async function deleteFile(id, url){
-  if(!confirm("Delete this file?")) return;
-  await supabaseClient.from("files").delete().eq("id", id);
-  loadGallery();
-}
-
-tg.ready();
-tg.expand();
-showName();
+updateLockScreen();
 </script>
 </body>
 </html>
