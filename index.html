@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>My Safe Box</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;padding-bottom:40px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
-button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
 button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -40,7 +40,6 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <body>
 <div id="lockScreen">
 <h2 style="font-size:32px">My Safe Box</h2>
-<p style="color:#00ff88;font-weight:800">VERSION 12 - NO WHATSAPP</p>
 <p style="color:#9aa3b2" id="welcomeText">Enter your PIN to open</p>
 <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="....">
 <button type="button" onclick="unlock()">Unlock</button>
@@ -94,7 +93,7 @@ var currentTab = 'All';
 var isUploading = false;
 var supabaseClient = null;
 try { if (window.supabase) { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } } catch(e) {}
-function unlock()
+function unlock(){
   var input = document.getElementById('pinInput');
   var pin = input.value.trim();
   var errEl = document.getElementById('lockError');
@@ -116,7 +115,7 @@ function unlock()
     }
   }
 }
-function forceResetPin()
+function forceResetPin(){
   if(!confirm('Clear your PIN? Your files will NOT be deleted.')) return;
   var keys = Object.keys(localStorage);
   for(var k=0;k<keys.length;k++){ if(keys[k].indexOf('safebox_pin_')===0) localStorage.removeItem(keys[k]); }
