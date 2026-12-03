@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;padding-bottom:40px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
-button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
 button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 button.whatsapp{background:#25D366;color:#fff}
@@ -49,6 +49,8 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <button id="unlockBtn" type="button">Unlock</button>
 <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
 <p style="font-size:12px;color:#9aa3b2"><span id="resetLink" style="text-decoration:underline;cursor:pointer">Forgot PIN? Reset it</span></p>
+<button class="secondary" id="forceResetBtn" type="button" style="background:#3a2a2a;color:#ffb3b3">Stuck? Clear PIN & Start Fresh</button>
+<p id="debugText" style="font-size:11px;color:#555;margin-top:12px">Tap Unlock to test</p>
 </div>
 <div id="changePinScreen">
 <div class="box">
@@ -96,9 +98,52 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <div style="margin:0 0 10px;font-weight:700">Your Files <span id="fileCount" style="font-weight:400;color:#9aa3b2;font-size:13px"></span></div>
 <div id="gallery" class="grid"></div>
 <div class="footer">
-<p style="font-size:12px;color:#9aa3b2;margin-bottom:8px">Developed by Eim Dee</p>
+<p style="font-size:12px;color:#9aa3b2;margin-bottom:8px">Made by Eim Dee</p>
 <button class="secondary" id="contactDevBtn" type="button" style="max-width:280px;margin:0 auto">Contact The Developer</button>
 </div>
+<script>
+// === UNLOCK IS DEFINED FIRST, SO IT CAN NEVER BE BLOCKED BY OTHER CODE ===
+window.unlock = function(){
+  var debug = document.getElementById('debugText');
+  if(debug) debug.textContent = 'Button tapped! Checking PIN...';
+  try{
+    var input = document.getElementById('pinInput');
+    var pin = input.value.trim();
+    var errEl = document.getElementById('lockError');
+    var saved = localStorage.getItem('safebox_pin_main');
+    if(!saved){
+      var keys = Object.keys(localStorage);
+      for(var k=0;k<keys.length;k++){ if(keys[k].indexOf('safebox_pin_')===0){ saved = localStorage.getItem(keys[k]); if(saved){ localStorage.setItem('safebox_pin_main', saved); break; } } }
+    }
+    if(!pin || pin.length < 4){ errEl.textContent = 'PIN must be at least 4 numbers'; if(debug) debug.textContent='Button works - PIN too short'; return; }
+    if(!saved){
+      localStorage.setItem('safebox_pin_main', pin);
+      document.getElementById('lockScreen').style.display='none';
+      errEl.textContent='';
+      if(window.load) load();
+    } else {
+      if(pin === saved){
+        document.getElementById('lockScreen').style.display='none';
+        input.value='';
+        errEl.textContent='';
+        if(window.load) load();
+      } else {
+        errEl.textContent='Wrong PIN - try again or tap Clear PIN below';
+        if(debug) debug.textContent='Button works - Wrong PIN';
+      }
+    }
+  } catch(e){ alert('Unlock error: ' + e.message); }
+};
+window.forceResetPin = function(){
+  if(!confirm('Clear your PIN? Your files will NOT be deleted.')) return;
+  var keys = Object.keys(localStorage);
+  for(var k=0;k<keys.length;k++){ if(keys[k].indexOf('safebox_pin_')===0) localStorage.removeItem(keys[k]); }
+  document.getElementById('pinInput').value='';
+  var w = document.getElementById('welcomeText'); if(w) w.textContent='Create your own PIN to lock your box';
+  var b = document.getElementById('unlockBtn'); if(b) b.textContent='Create PIN & Open';
+  var e = document.getElementById('lockError'); e.textContent='PIN cleared. Create a new one now.'; e.style.color='#00b894';
+};
+</script>
 <script>
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
@@ -117,36 +162,43 @@ function formatSize(bytes){ if(bytes < 1024) return bytes + ' B'; if(bytes < 102
 async function getPrivateUrl(fullPath){ const {data, error} = await supabaseClient.storage.from(BUCKET).createSignedUrl(fullPath, 3600); if(error){ return null; } return data.signedUrl; }
 function getUserId(){ try { const tgUser = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp.initDataUnsafe?.user : null; if(tgUser && tgUser.id) return 'tg_' + tgUser.id; } catch(e) {} let webId = localStorage.getItem('safebox_web_id'); if(!webId){ webId = 'web_' + Date.now() + '_' + Math.floor(Math.random()*1000000); localStorage.setItem('safebox_web_id', webId); } return webId; }
 function getUserFolder(){ return getUserId(); }
-function getPinKey(){ return 'safebox_pin_' + getUserId(); }
-function getSavedPin(){ return localStorage.getItem(getPinKey()); }
+function getSavedPin(){ let pin = localStorage.getItem('safebox_pin_main'); if(!pin){ const keys = Object.keys(localStorage); for(let k of keys){ if(k.startsWith('safebox_pin_')){ pin = localStorage.getItem(k); if(pin){ localStorage.setItem('safebox_pin_main', pin); break; } } } } return pin; }
 function updateLockScreen(){ const saved = getSavedPin(); const welcome = document.getElementById('welcomeText'); const btn = document.getElementById('unlockBtn'); if(!saved){ welcome.textContent = 'Create your own PIN to lock your box'; btn.textContent = 'Create PIN & Open'; } else { welcome.textContent = 'Enter your PIN to open'; btn.textContent = 'Unlock'; } }
-function unlock(){ const input = document.getElementById('pinInput'); const pin = input.value.trim(); const errEl = document.getElementById('lockError'); const saved = getSavedPin(); if(!pin || pin.length < 4){ errEl.textContent = 'PIN must be at least 4 numbers'; return; } if(!saved){ localStorage.setItem(getPinKey(), pin); document.getElementById('lockScreen').style.display='none'; load(); } else { if(pin === saved){ document.getElementById('lockScreen').style.display='none'; input.value=''; errEl.textContent=''; load(); } else{ errEl.textContent='Wrong PIN'; } } }
 function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';updateLockScreen();}
-function resetPin(){ if(!confirm('Reset your PIN? You will need to create a new one.')) return; localStorage.removeItem(getPinKey()); document.getElementById('pinInput').value=''; updateLockScreen(); document.getElementById('lockError').textContent='PIN cleared. Create a new one.'; }
+function resetPin(){ window.forceResetPin(); }
 function openChangePin(){ document.getElementById('oldPin').value=''; document.getElementById('newPin').value=''; document.getElementById('confirmPin').value=''; document.getElementById('changePinError').textContent=''; document.getElementById('changePinScreen').style.display='flex'; }
 function closeChangePin(){ document.getElementById('changePinScreen').style.display='none'; }
-function saveNewPin(){ const oldPin = document.getElementById('oldPin').value.trim(); const newPin = document.getElementById('newPin').value.trim(); const confirmPin = document.getElementById('confirmPin').value.trim(); const err = document.getElementById('changePinError'); const saved = getSavedPin(); if(!saved){ err.textContent = 'You have no PIN yet. Please create one first.'; return; } if(oldPin !== saved){ err.textContent = 'Old PIN is wrong'; return; } if(!newPin || newPin.length < 4){ err.textContent = 'New PIN must be at least 4 numbers'; return; } if(newPin !== confirmPin){ err.textContent = 'New PINs do not match'; return; } if(newPin === oldPin){ err.textContent = 'New PIN is same as old PIN'; return; } localStorage.setItem(getPinKey(), newPin); closeChangePin(); alert('PIN changed successfully'); }
+function saveNewPin(){ const oldPin = document.getElementById('oldPin').value.trim(); const newPin = document.getElementById('newPin').value.trim(); const confirmPin = document.getElementById('confirmPin').value.trim(); const err = document.getElementById('changePinError'); const saved = getSavedPin(); if(!saved){ err.textContent = 'You have no PIN yet. Please create one first.'; return; } if(oldPin !== saved){ err.textContent = 'Old PIN is wrong'; return; } if(!newPin || newPin.length < 4){ err.textContent = 'New PIN must be at least 4 numbers'; return; } if(newPin !== confirmPin){ err.textContent = 'New PINs do not match'; return; } if(newPin === oldPin){ err.textContent = 'New PIN is same as old PIN'; return; } localStorage.setItem('safebox_pin_main', newPin); closeChangePin(); alert('PIN changed successfully'); }
 function setTab(tab){ currentTab = tab; document.getElementById('tabAll').className = tab === 'All' ? 'active' : ''; document.getElementById('tabImages').className = tab === 'Images' ? 'active' : ''; document.getElementById('tabVideos').className = tab === 'Videos' ? 'active' : ''; document.getElementById('tabOther').className = tab === 'Other' ? 'active' : ''; load(); }
 function openDev(){ document.getElementById('devScreen').style.display='flex'; }
 function closeDev(){ document.getElementById('devScreen').style.display='none'; }
 function openWhatsApp(){ window.open('https://wa.me/2348100898767?text=' + encodeURIComponent('Hi Eim Dee, I am using My Safe Box and I need help'), '_blank'); }
-document.getElementById('unlockBtn').addEventListener('click', unlock);
-document.getElementById('resetLink').addEventListener('click', resetPin);
-document.getElementById('changePinTopBtn').addEventListener('click', openChangePin);
-document.getElementById('lockTopBtn').addEventListener('click', lock);
-document.getElementById('savePinBtn').addEventListener('click', saveNewPin);
-document.getElementById('cancelPinBtn').addEventListener('click', closeChangePin);
-document.getElementById('refreshBtn').addEventListener('click', load);
-document.getElementById('contactDevBtn').addEventListener('click', openDev);
-document.getElementById('closeDevBtn').addEventListener('click', closeDev);
-document.getElementById('waBtn').addEventListener('click', openWhatsApp);
-document.getElementById('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
-document.getElementById('tabAll').addEventListener('click', function(){ setTab('All'); });
-document.getElementById('tabImages').addEventListener('click', function(){ setTab('Images'); });
-document.getElementById('tabVideos').addEventListener('click', function(){ setTab('Videos'); });
-document.getElementById('tabOther').addEventListener('click', function(){ setTab('Other'); });
+// Attach buttons AFTER page loads, with 3 ways to trigger unlock so it can never be dead
+document.addEventListener('DOMContentLoaded', function(){
+  var btn = document.getElementById('unlockBtn');
+  if(btn){
+    btn.addEventListener('click', window.unlock);
+    btn.addEventListener('touchstart', function(e){ e.preventDefault(); window.unlock(); }, {passive:false});
+    btn.onclick = window.unlock;
+  }
+  document.getElementById('resetLink').addEventListener('click', resetPin);
+  document.getElementById('forceResetBtn').addEventListener('click', window.forceResetPin);
+  document.getElementById('changePinTopBtn').addEventListener('click', openChangePin);
+  document.getElementById('lockTopBtn').addEventListener('click', lock);
+  document.getElementById('savePinBtn').addEventListener('click', saveNewPin);
+  document.getElementById('cancelPinBtn').addEventListener('click', closeChangePin);
+  document.getElementById('refreshBtn').addEventListener('click', load);
+  document.getElementById('contactDevBtn').addEventListener('click', openDev);
+  document.getElementById('closeDevBtn').addEventListener('click', closeDev);
+  document.getElementById('waBtn').addEventListener('click', openWhatsApp);
+  document.getElementById('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') window.unlock(); });
+  document.getElementById('tabAll').addEventListener('click', function(){ setTab('All'); });
+  document.getElementById('tabImages').addEventListener('click', function(){ setTab('Images'); });
+  document.getElementById('tabVideos').addEventListener('click', function(){ setTab('Videos'); });
+  document.getElementById('tabOther').addEventListener('click', function(){ setTab('Other'); });
+});
 let isUploading = false;
 document.getElementById('file').addEventListener('change', function(){ const count = this.files.length; if(count === 0) return; if(isUploading){ alert('Please wait for current upload to finish'); return; } document.getElementById('selectedCount').textContent = count + ' file(s) selected - uploading...'; upload(); });
 if (window.Telegram && window.Telegram.WebApp) { const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); try{ tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); }catch(e){} const user = tg.initDataUnsafe?.user; if (user) { document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name) + ' - only you can see your files.'; } }
 async function upload(){ if(!supabaseClient){ alert('Supabase not connected. Check your key.'); return; } const files = document.getElementById('file').files; if(!files || files.length === 0){return;} isUploading = true; const status = document.getElementById('uploadStatus'); let success = 0; let failed = 0; for(let i = 0; i < files.length; i++){ const f = files[i]; if(f.size > 50 * 1024 * 1024){ failed++; status.textContent = f.name + ' is too large (over 50MB) - skipped'; continue; } const category = getCategory(f.name); status.textContent = 'Uploading ' + (i+1) + ' of ' + files.length + ' to ' + category + ' - ' + f.name; const fileName = Date.now()+'_'+i+'_'+f.name.replace(/\s/g,'_'); const fullPath = getUserFolder() + '/' + category + '/' + fileName; const {error} = await supabaseClient.storage.from(BUCKET).upload(fullPath, f); if(error){ failed++; } else { success++; } } if(failed === 0){ status.textContent = 'Uploaded ' + success + ' file(s)'; } else { status.textContent = 'Uploaded ' + success + ' file(s), ' + failed + ' failed'; } document.getElementById('file').value = ''; document.getElementById('selectedCount').textContent = ''; isUploading = false; load(); }
-async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getElementById('storageText').textContent = formatSize(totalBytes) + ' of 1 GB'; document.getElementById('storageBar').style.width = pct + '%'; if(pct > 80){ document.getElementById('storageBar').style.background = '#e74c3c'; } else if(pct > 50){ document.getElementById('storageBar').style.background = '#f1c40f'; } else { document.getElementById('storageBar').style.background = '#00b894'; } document.getElementById('storageDetail').textContent = 'Images: ' + countByCat.Images + ' files (' + formatSize(bytesByCat.Images) + ') • Videos: ' + countByCat.Videos + ' files (' + formatSize(bytesByCat.Videos) + ') • Other: ' + countByCat.Other + ' files (' + formatSize(bytesByCat.Other) + ') • ' + pct.toFixed(1) + '% used'; let filtered = allFiles; if(currentTab !== 'All'){ filtered = allFiles.filter(f => f.category === currentTab); } countEl.textContent = '(' + filtered.length + ' file(s) in ' + currentTab + ')'; if(filtered.length === 0){ g.innerHTML = '<p style="color:#9aa3b2">No files in ' + currentTab + ' yet</p>'; return; } for(let idx = 0; idx < filtered.length; idx++){ const file = filtered[idx]; const privateUrl = await getPrivateUrl(file.fullPath); if(!privateUrl) continue; const div=document.createElement('div'); div.className='item'; let media; if(isImageFile(file.name)){ media = document.createElement('img'); media.src = privateUrl; } else if(isVideoFile(file.name)){ media = document.createElement('video'); media.src = privateUrl; media.controls = true; media.preload = 'metadata'; media.playsInline = true; } else if(isAudioFile(file.name)){ media = document.createElement('div'); media.className = 'filePreview'; media.innerHTML = '<b>AUDIO</b><span>Tap Download to play</span>'; } else { media = document.createElement('div'); media.className = 'filePreview'; const label = getFileLabel(file.name); media.innerHTML = '<b>' + label + '</b><span>Tap Download to open</span>'; } const nameDiv=document.createElement('div'); nameDiv.textContent=file.name; const folderTag=document.createElement('span'); folderTag.className='folderLabel'; folderTag.textContent=file.category; const dlBtn=document.createElement('button'); dlBtn.className='download'; dlBtn.textContent='Download / Open'; dlBtn.addEventListener
+async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getEleme
