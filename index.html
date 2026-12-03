@@ -94,13 +94,11 @@ var currentTab = 'All';
 var isUploading = false;
 var supabaseClient = null;
 try { if (window.supabase) { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } } catch(e) {}
-function unlock(){
-  alert('Unlock tapped! PIN you typed: ' + document.getElementById('pinInput').value);
+function unlock()
   var input = document.getElementById('pinInput');
   var pin = input.value.trim();
   var errEl = document.getElementById('lockError');
   var saved = localStorage.getItem('safebox_pin_main');
-  alert('Saved PIN in phone is: ' + saved);
   if(!pin || pin.length < 4){ errEl.textContent = 'PIN must be at least 4 numbers'; return; }
   if(!saved){
     localStorage.setItem('safebox_pin_main', pin);
@@ -118,8 +116,7 @@ function unlock(){
     }
   }
 }
-function forceResetPin(){
-  alert('Reset tapped!');
+function forceResetPin()
   if(!confirm('Clear your PIN? Your files will NOT be deleted.')) return;
   var keys = Object.keys(localStorage);
   for(var k=0;k<keys.length;k++){ if(keys[k].indexOf('safebox_pin_')===0) localStorage.removeItem(keys[k]); }
