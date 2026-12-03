@@ -32,6 +32,8 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 .tabs button{width:auto;white-space:nowrap;padding:10px 16px;margin:0;background:#2a2f3a;font-size:14px}
 .tabs button.active{background:#6c5ce7}
 .folderLabel{font-size:11px;color:#9aa3b2;background:#2a2f3a;display:inline-block;padding:3px 8px;border-radius:20px;margin:0 0 8px 10px}
+.progressBg{background:#2a2f3a;height:10px;border-radius:20px;overflow:hidden;margin-top:10px}
+.progressFill{background:#00b894;height:100%;width:0%;transition:width 0.5s;border-radius:20px}
 </style>
 </head>
 <body>
@@ -62,6 +64,12 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <p style="color:#9aa3b2" id="userText">Your private files - only you can see them.</p>
 
 <div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>Storage</b><span id="storageText" style="font-size:13px;color:#9aa3b2">Calculating...</span></div>
+  <div class="progressBg"><div id="storageBar" class="progressFill"></div></div>
+  <div id="storageDetail" style="font-size:12px;color:#9aa3b2;margin-top:8px"></div>
+</div>
+
+<div class="card">
   <b>Upload Any File (Max 50MB per file)</b>
   <p style="font-size:13px;color:#9aa3b2;margin:8px 0 0">Pictures go to Images, Videos go to Videos, the rest go to Other - automatically. Private - only you can open them.</p>
   <input type="file" id="file" multiple>
@@ -83,6 +91,7 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
 const BUCKET = 'My Safe Box';
+const STORAGE_LIMIT = 1 * 1024 * 1024 * 1024; // 1GB Free plan limit
 let currentTab = 'All';
 
 let supabaseClient = null;
@@ -127,6 +136,12 @@ function getFileLabel(name){
   if(['txt','rtf'].includes(ext)) return 'TEXT';
   if(['srf'].includes(ext)) return 'SRF';
   return ext.toUpperCase();
+}
+function formatSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  if(bytes < 1024*1024*1024) return (bytes/(1024*1024)).toFixed(1) + ' MB';
+  return (bytes/(1024*1024*1024)).toFixed(2) + ' GB';
 }
 async function getPrivateUrl(fullPath){
   const {data, error} = await supabaseClient.storage.from(BUCKET).createSignedUrl(fullPath, 3600);
@@ -197,6 +212,191 @@ function closeChangePin(){ document.getElementById('changePinScreen').style.disp
 function saveNewPin(){
   const oldPin = document.getElementById('oldPin').value.trim();
   const newPin = document.getElementById('newPin').value.trim();
+  const confirmPin = document.getElementById('confirmPin').value.trim();
+  const err = document.getElementById('changePinError');
+  const saved = getSavedPin();
+  if(!saved){ err.textContent = 'You have no PIN yet. Please create one first.'; return; }
+  if(oldPin !== saved){ err.textContent = 'Old PIN is wrong'; return; }
+  if(!newPin || newPin.length < 4){ err.textContent = 'New PIN must be at least 4 numbers'; return; }
+  if(newPin !== confirmPin){ err.textContent = 'New PINs do not match'; return; }
+  if(newPin === oldPin){ err.textContent = 'New PIN is same as old PIN'; return; }
+  localStorage.setItem(getPinKey(), newPin);
+  closeChangePin();
+  alert('PIN changed successfully');
+}
+
+function setTab(tab){
+  currentTab = tab;
+  document.getElementById('tabAll').className = tab === 'All' ? 'active' : '';
+  document.getElementById('tabImages').className = tab === 'Images' ? 'active' : '';
+  document.getElementById('tabVideos').className = tab === 'Videos' ? 'active' : '';
+  document.getElementById('tabOther').className = tab === 'Other' ? 'active' : '';
+  load();
+}
+
+document.getElementById('unlockBtn').addEventListener('click', unlock);
+document.getElementById('resetLink').addEventListener('click', resetPin);
+document.getElementById('changePinTopBtn').addEventListener('click', openChangePin);
+document.getElementById('lockTopBtn').addEventListener('click', lock);
+document.getElementById('savePinBtn').addEventListener('click', saveNewPin);
+document.getElementById('cancelPinBtn').addEventListener('click', closeChangePin);
+document.getElementById('refreshBtn').addEventListener('click', load);
+document.getElementById('pinInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
+document.getElementById('tabAll').addEventListener('click', function(){ setTab('All'); });
+document.getElementById('tabImages').addEventListener('click', function(){ setTab('Images'); });
+document.getElementById('tabVideos').addEventListener('click', function(){ setTab('Videos'); });
+document.getElementById('tabOther').addEventListener('click', function(){ setTab('Other'); });
+
+let isUploading = false;
+document.getElementById('file').addEventListener('change', function(){
+  const count = this.files.length;
+  if(count === 0) return;
+  if(isUploading){ alert('Please wait for current upload to finish'); return; }
+  document.getElementById('selectedCount').textContent = count + ' file(s) selected - uploading...';
+  upload();
+});
+
+if (window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  try{ tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); }catch(e){}
+  const user = tg.initDataUnsafe?.user;
+  if (user) {
+    document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name) + ' - only you can see your files.';
+  }
+}
+
+async function upload(){
+  if(!supabaseClient){ alert('Supabase not connected. Check your key.'); return; }
+  const files = document.getElementById('file').files;
+  if(!files || files.length === 0){return;}
+  isUploading = true;
+  const status = document.getElementById('uploadStatus');
+  let success = 0;
+  let failed = 0;
+  for(let i = 0; i < files.length; i++){
+    const f = files[i];
+    if(f.size > 50 * 1024 * 1024){
+      failed++;
+      status.textContent = f.name + ' is too large (over 50MB) - skipped';
+      continue;
+    }
+    const category = getCategory(f.name);
+    status.textContent = 'Uploading ' + (i+1) + ' of ' + files.length + ' to ' + category + ' - ' + f.name;
+    const fileName = Date.now()+'_'+i+'_'+f.name.replace(/\s/g,'_');
+    const fullPath = getUserFolder() + '/' + category + '/' + fileName;
+    const {error} = await supabaseClient.storage.from(BUCKET).upload(fullPath, f);
+    if(error){ failed++; console.log('Upload failed for', f.name, error.message); }
+    else { success++; }
+  }
+  if(failed === 0){
+    status.textContent = 'Uploaded ' + success + ' file(s)';
+  } else {
+    status.textContent = 'Uploaded ' + success + ' file(s), ' + failed + ' failed';
+  }
+  document.getElementById('file').value = '';
+  document.getElementById('selectedCount').textContent = '';
+  isUploading = false;
+  load();
+}
+
+async function load(){
+  if(!supabaseClient){ return; }
+  const folder = getUserFolder();
+  const g=document.getElementById('gallery'); g.innerHTML='';
+  const countEl = document.getElementById('fileCount');
+  const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other'];
+  let allFiles = [];
+  let totalBytes = 0;
+  let countByCat = {Images:0, Videos:0, Other:0};
+  let bytesByCat = {Images:0, Videos:0, Other:0};
+  for(let i = 0; i < foldersToCheck.length; i++){
+    const fPath = foldersToCheck[i];
+    const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}});
+    if(error) continue;
+    if(!data) continue;
+    data.forEach(file => {
+      if(file.name === '.emptyFolderPlaceholder') return;
+      if(file.metadata === null && !file.name.includes('.')) return;
+      let fullPath;
+      let category;
+      if(fPath === folder){
+        fullPath = folder + '/' + file.name;
+        category = getCategory(file.name);
+      } else {
+        fullPath = fPath + '/' + file.name;
+        category = fPath.split('/').pop();
+      }
+      const size = file.metadata ? (file.metadata.size || 0) : 0;
+      totalBytes += size;
+      countByCat[category] = (countByCat[category] || 0) + 1;
+      bytesByCat[category] = (bytesByCat[category] || 0) + size;
+      allFiles.push({name: file.name, fullPath: fullPath, category: category});
+    });
+  }
+  // Update Storage UI
+  const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100);
+  document.getElementById('storageText').textContent = formatSize(totalBytes) + ' of 1 GB';
+  document.getElementById('storageBar').style.width = pct + '%';
+  if(pct > 80){ document.getElementById('storageBar').style.background = '#e74c3c'; }
+  else if(pct > 50){ document.getElementById('storageBar').style.background = '#f1c40f'; }
+  else { document.getElementById('storageBar').style.background = '#00b894'; }
+  document.getElementById('storageDetail').textContent = 'Images: ' + countByCat.Images + ' files (' + formatSize(bytesByCat.Images) + ') • Videos: ' + countByCat.Videos + ' files (' + formatSize(bytesByCat.Videos) + ') • Other: ' + countByCat.Other + ' files (' + formatSize(bytesByCat.Other) + ') • ' + pct.toFixed(1) + '% used';
+
+  let filtered = allFiles;
+  if(currentTab !== 'All'){
+    filtered = allFiles.filter(f => f.category === currentTab);
+  }
+  countEl.textContent = '(' + filtered.length + ' file(s) in ' + currentTab + ')';
+  if(filtered.length === 0){
+    g.innerHTML = '<p style="color:#9aa3b2">No files in ' + currentTab + ' yet</p>';
+    return;
+  }
+  for(let idx = 0; idx < filtered.length; idx++){
+    const file = filtered[idx];
+    const privateUrl = await getPrivateUrl(file.fullPath);
+    if(!privateUrl) continue;
+    const div=document.createElement('div'); div.className='item';
+    let media;
+    if(isImageFile(file.name)){
+      media = document.createElement('img');
+      media.src = privateUrl;
+    } else if(isVideoFile(file.name)){
+      media = document.createElement('video');
+      media.src = privateUrl;
+      media.controls = true;
+      media.preload = 'metadata';
+      media.playsInline = true;
+    } else if(isAudioFile(file.name)){
+      media = document.createElement('div');
+      media.className = 'filePreview';
+      media.innerHTML = '<b>AUDIO</b><span>Tap Download to play</span>';
+    } else {
+      media = document.createElement('div');
+      media.className = 'filePreview';
+      const label = getFileLabel(file.name);
+      media.innerHTML = '<b>' + label + '</b><span>Tap Download to open</span>';
+    }
+    const nameDiv=document.createElement('div'); nameDiv.textContent=file.name;
+    const folderTag=document.createElement('span'); folderTag.className='folderLabel'; folderTag.textContent=file.category;
+    const dlBtn=document.createElement('button'); dlBtn.className='download'; dlBtn.textContent='Download / Open';
+    dlBtn.addEventListener('click', async function(){
+      const freshUrl = await getPrivateUrl(file.fullPath);
+      if(freshUrl) window.open(freshUrl, '_blank');
+    });
+    const delBtn=document.createElement('button'); delBtn.className='danger'; delBtn.textContent='Delete';
+    delBtn.addEventListener('click', function(){ del(file.fullPath); });
+    div.appendChild(media); div.appendChild(nameDiv); div.appendChild(folderTag); div.appendChild(dlBtn); div.appendChild(delBtn);
+    g.appendChild(div);
+  }
+}
+async function del(fullPath){ if(!confirm('Delete this?')) return; await supabaseClient.storage.from(BUCKET).remove([fullPath]); load(); }
+
+updateLockScreen();
+</script>
+</body>
+</html>getElementById('newPin').value.trim();
   const confirmPin = document.getElementById('confirmPin').value.trim();
   const err = document.getElementById('changePinError');
   const saved = getSavedPin();
