@@ -49,8 +49,6 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <button id="unlockBtn" type="button">Unlock</button>
 <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
 <p style="font-size:12px;color:#9aa3b2"><span id="resetLink" style="text-decoration:underline;cursor:pointer">Forgot PIN? Reset it</span></p>
-<button class="secondary" id="forceResetBtn" type="button" style="background:#3a2a2a;color:#ffb3b3">Stuck? Clear PIN & Start Fresh</button>
-<p id="debugText" style="font-size:11px;color:#555;margin-top:12px">Tap Unlock to test</p>
 </div>
 <div id="changePinScreen">
 <div class="box">
@@ -102,10 +100,7 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <button class="secondary" id="contactDevBtn" type="button" style="max-width:280px;margin:0 auto">Contact The Developer</button>
 </div>
 <script>
-// === UNLOCK IS DEFINED FIRST, SO IT CAN NEVER BE BLOCKED BY OTHER CODE ===
 window.unlock = function(){
-  var debug = document.getElementById('debugText');
-  if(debug) debug.textContent = 'Button tapped! Checking PIN...';
   try{
     var input = document.getElementById('pinInput');
     var pin = input.value.trim();
@@ -115,7 +110,7 @@ window.unlock = function(){
       var keys = Object.keys(localStorage);
       for(var k=0;k<keys.length;k++){ if(keys[k].indexOf('safebox_pin_')===0){ saved = localStorage.getItem(keys[k]); if(saved){ localStorage.setItem('safebox_pin_main', saved); break; } } }
     }
-    if(!pin || pin.length < 4){ errEl.textContent = 'PIN must be at least 4 numbers'; if(debug) debug.textContent='Button works - PIN too short'; return; }
+    if(!pin || pin.length < 4){ errEl.textContent = 'PIN must be at least 4 numbers'; return; }
     if(!saved){
       localStorage.setItem('safebox_pin_main', pin);
       document.getElementById('lockScreen').style.display='none';
@@ -128,8 +123,7 @@ window.unlock = function(){
         errEl.textContent='';
         if(window.load) load();
       } else {
-        errEl.textContent='Wrong PIN - try again or tap Clear PIN below';
-        if(debug) debug.textContent='Button works - Wrong PIN';
+        errEl.textContent='Wrong PIN - try again or tap Forgot PIN below';
       }
     }
   } catch(e){ alert('Unlock error: ' + e.message); }
@@ -173,16 +167,10 @@ function setTab(tab){ currentTab = tab; document.getElementById('tabAll').classN
 function openDev(){ document.getElementById('devScreen').style.display='flex'; }
 function closeDev(){ document.getElementById('devScreen').style.display='none'; }
 function openWhatsApp(){ window.open('https://wa.me/2348100898767?text=' + encodeURIComponent('Hi Eim Dee, I am using My Safe Box and I need help'), '_blank'); }
-// Attach buttons AFTER page loads, with 3 ways to trigger unlock so it can never be dead
 document.addEventListener('DOMContentLoaded', function(){
   var btn = document.getElementById('unlockBtn');
-  if(btn){
-    btn.addEventListener('click', window.unlock);
-    btn.addEventListener('touchstart', function(e){ e.preventDefault(); window.unlock(); }, {passive:false});
-    btn.onclick = window.unlock;
-  }
+  if(btn){ btn.addEventListener('click', window.unlock); btn.addEventListener('touchstart', function(e){ e.preventDefault(); window.unlock(); }, {passive:false}); btn.onclick = window.unlock; }
   document.getElementById('resetLink').addEventListener('click', resetPin);
-  document.getElementById('forceResetBtn').addEventListener('click', window.forceResetPin);
   document.getElementById('changePinTopBtn').addEventListener('click', openChangePin);
   document.getElementById('lockTopBtn').addEventListener('click', lock);
   document.getElementById('savePinBtn').addEventListener('click', saveNewPin);
@@ -201,4 +189,4 @@ let isUploading = false;
 document.getElementById('file').addEventListener('change', function(){ const count = this.files.length; if(count === 0) return; if(isUploading){ alert('Please wait for current upload to finish'); return; } document.getElementById('selectedCount').textContent = count + ' file(s) selected - uploading...'; upload(); });
 if (window.Telegram && window.Telegram.WebApp) { const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); try{ tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115'); }catch(e){} const user = tg.initDataUnsafe?.user; if (user) { document.getElementById('userText').textContent = 'Logged in as @' + (user.username || user.first_name) + ' - only you can see your files.'; } }
 async function upload(){ if(!supabaseClient){ alert('Supabase not connected. Check your key.'); return; } const files = document.getElementById('file').files; if(!files || files.length === 0){return;} isUploading = true; const status = document.getElementById('uploadStatus'); let success = 0; let failed = 0; for(let i = 0; i < files.length; i++){ const f = files[i]; if(f.size > 50 * 1024 * 1024){ failed++; status.textContent = f.name + ' is too large (over 50MB) - skipped'; continue; } const category = getCategory(f.name); status.textContent = 'Uploading ' + (i+1) + ' of ' + files.length + ' to ' + category + ' - ' + f.name; const fileName = Date.now()+'_'+i+'_'+f.name.replace(/\s/g,'_'); const fullPath = getUserFolder() + '/' + category + '/' + fileName; const {error} = await supabaseClient.storage.from(BUCKET).upload(fullPath, f); if(error){ failed++; } else { success++; } } if(failed === 0){ status.textContent = 'Uploaded ' + success + ' file(s)'; } else { status.textContent = 'Uploaded ' + success + ' file(s), ' + failed + ' failed'; } document.getElementById('file').value = ''; document.getElementById('selectedCount').textContent = ''; isUploading = false; load(); }
-async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getEleme
+async function load(){ if(!supabaseClient){ return; } const folder = getUserFolder(); const g=document.getElementById('gallery'); g.innerHTML=''; const countEl = document.getElementById('fileCount'); const foldersToCheck = [folder, folder + '/Images', folder + '/Videos', folder + '/Other']; let allFiles = []; let totalBytes = 0; let countByCat = {Images:0, Videos:0, Other:0}; let bytesByCat = {Images:0, Videos:0, Other:0}; for(let i = 0; i < foldersToCheck.length; i++){ const fPath = foldersToCheck[i]; const {data, error} = await supabaseClient.storage.from(BUCKET).list(fPath, {limit:100, sortBy:{column:'created_at', order:'desc'}}); if(error) continue; if(!data) continue; data.forEach(file => { if(file.name === '.emptyFolderPlaceholder') return; if(file.metadata === null && !file.name.includes('.')) return; let fullPath; let category; if(fPath === folder){ fullPath = folder + '/' + file.name; category = getCategory(file.name); } else { fullPath = fPath + '/' + file.name; category = fPath.split('/').pop(); } const size = file.metadata ? (file.metadata.size || 0) : 0; totalBytes += size; countByCat[category] = (countByCat[category] || 0) + 1; bytesByCat[category] = (bytesByCat[category] || 0) + size; allFiles.push({name: file.name, fullPath: fullPath, category: category}); }); } const pct = Math.min(100, (totalBytes / STORAGE_LIMIT) * 100); document.getElementById('storageText').textContent = formatSize(totalBytes) + ' of 1 GB'; document.getElementById('storageBar').style.width = pct + '%'; if(pct > 80){ document.getElementById('storageBar').style.background = '#e74c3c'; } else if(pct > 50){ document.getElementById('storageBar').style.background = '#f1c40f'; } else { document.getElementById('storageBar').style.background = '#00b894'; } document.getElementById('storageDetail').textContent = 'Images: ' + countByCat.Images + ' files (' + formatSize(bytesByCat.Images) + ') • Videos: ' + countByCat.Videos + ' files (' + formatSize(bytesByCat.Videos) + ') • Other: ' + countByCat.Other + ' files (' + formatSize(bytesByCat.Other) + ') • ' + pct.toFixed(1) + '% used'; let filtered = allFiles; if(currentTa
