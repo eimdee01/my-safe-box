@@ -1,4 +1,4 @@
-# 🔒 My Safe Box
+# My Safe Box
 
 A private, PIN-protected vault built as a **Telegram Mini App**.
 
