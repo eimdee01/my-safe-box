@@ -7,7 +7,7 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Built with](https://img.shields.io/badge/built%20with-JavaScript%20%2B%20Supabase-purple)
-## 📱 Screenshots
+## Screenshots
 
 <p align="center">
   <img src="lockscreen.jpg" width="45%" alt="PIN lock screen">
@@ -15,7 +15,7 @@ Store your personal photos, videos, and documents in your own isolated folder, a
   
 </p>
 
-## ✨ Features
+## Features
 
 - **Private vault per user** - Files are isolated by Telegram user ID
 - **PIN protection** - Create your own 4-6 digit PIN on first use
@@ -24,14 +24,14 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 - **Mobile-first** - Designed to run smoothly inside Telegram on any phone
 - **Free to self-host** - Deploy your own copy with GitHub, Vercel, and Supabase free tiers
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Frontend:** HTML, CSS, Vanilla JavaScript
 - **Platform:** Telegram WebApp API
 - **Backend / Storage:** Supabase (Storage + Database)
 - **Hosting:** Vercel
 
-## 🚀 Getting Started
+## Getting Started
 
 ### 1. Clone the repository
 ```bash
@@ -60,11 +60,11 @@ const SUPABASE_KEY = "your-anon-public-key";
 ### 4. Deploy
 Deploy the repo to Vercel, then add the live URL as your Mini App / Menu Button URL in [@BotFather](https://t.me/BotFather).
 
-## 🔐 Security Notes
+## Security Notes
 
 This is an early-stage open-source project and is actively being improved. Planned security upgrades include Row Level Security policies, hashed PINs, and encrypted uploads. Do not store highly sensitive documents until you have reviewed and secured your own deployment.
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [ ] Row Level Security for per-user file access
 - [ ] Hashed PIN storage
@@ -73,11 +73,11 @@ This is an early-stage open-source project and is actively being improved. Plann
 - [ ] Search and folders
 - [ ] Refactor into a multi-file codebase
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, issues, and feature requests are welcome. Feel free to fork the project and submit a pull request.
 
-## 📄 License
+## License
 
 MIT License - free to use, modify, and self-host.
 
