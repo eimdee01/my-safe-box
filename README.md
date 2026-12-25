@@ -7,6 +7,13 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Built with](https://img.shields.io/badge/built%20with-JavaScript%20%2B%20Supabase-purple)
+## 📱 Screenshots
+
+<p align="center">
+  <img src="lock-screen.jpg" width="45%" alt="PIN lock screen">
+  <img src="dashboard.jpg" width="45%" alt="Vault dashboard">
+  
+</p>
 
 ## ✨ Features
 
