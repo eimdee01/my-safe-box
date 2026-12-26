@@ -11,7 +11,7 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 
 <p align="center">
   <img src="lockscreen.jpg" width="45%" alt="PIN lock screen">
-  <img src="dashboard.jpg" width="45%" alt="Vault dashboard">
+  <img src="dashboard1.jpg" width="45%" alt="Vault dashboard">
   
 </p>
 
