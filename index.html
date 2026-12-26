@@ -27,7 +27,6 @@ button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 #changePinScreen input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:18px;letter-spacing:6px;margin-top:10px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
-input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
 .tabs button{width:auto;white-space:nowrap;padding:10px 16px;margin:0;background:#2a2f3a;font-size:14px}
 .tabs button.active{background:#6c5ce7}
@@ -35,6 +34,9 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 .progressBg{background:#2a2f3a;height:10px;border-radius:20px;overflow:hidden;margin-top:10px}
 .progressFill{background:#00b894;height:100%;width:0%;transition:width 0.5s;border-radius:20px}
 .footer{margin-top:24px;text-align:center}
+.hint{font-size:13px;color:#9aa3b2;line-height:1.6;margin:8px 0 0}
+.limit{font-size:12px;color:#64748b;margin:4px 0 16px}
+.upload-btn{display:block;text-align:center;background:#242a36;border:1px dashed #475569;color:#fff;padding:16px;border-radius:14px;cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
@@ -66,9 +68,11 @@ input[type=file]{width:100%;margin-top:12px;color:#cbd5e1}
 <div id="storageDetail" style="font-size:12px;color:#9aa3b2;margin-top:8px"></div>
 </div>
 <div class="card">
-<b>Upload Any File (Max 50MB per file)</b>
-<p style="font-size:13px;color:#9aa3b2;margin:8px 0 0">Pictures go to Images, Videos go to Videos, the rest go to Other - automatically.</p>
-<input type="file" id="file" multiple onchange="handleFileSelect()">
+<b>📤 Upload Files</b>
+<p class="hint">Select media you want to upload. You can select more than one file at a time.</p>
+<p class="limit">Max 50MB per file</p>
+<label class="upload-btn" for="file">Choose Files</label>
+<input type="file" id="file" multiple hidden onchange="handleFileSelect()">
 <div id="selectedCount" style="font-size:13px;margin-top:8px;color:#9aa3b2"></div>
 <div id="uploadStatus" style="font-size:13px;margin-top:8px;color:#9aa3b2"></div>
 <button class="secondary" type="button" onclick="load()">Refresh</button>
