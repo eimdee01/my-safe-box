@@ -96,10 +96,12 @@ button.danger{background:#2a1e26!important;color:#ff7675!important;border:1px so
 <div class="tabs"><button type="button" onclick="setTab('All')" id="tabAll" class="active">All</button><button type="button" onclick="setTab('Images')" id="tabImages">Images</button><button type="button" onclick="setTab('Videos')" id="tabVideos">Videos</button><button type="button" onclick="setTab('Other')" id="tabOther">Other</button></div>
 <div style="margin:0 0 10px;font-weight:700">Your Files <span id="fileCount" style="font-weight:400;color:#9aa3b2;font-size:13px"></span></div>
 <div id="gallery" class="grid"></div>
-<div class="footer"><p style="font-size:12px;color:#9aa3b2">Made by Eim Dee</p>
-<button type="button" onclick="window.open('https://t.me/eimdee01','_blank')" style="background:#229ED9;max-width:280px;margin:0 auto">Contact Developer on Telegram</button>
-<button type="button" onclick="window.open('https://wa.me/2348100898767','_blank')" style="background:#25D366;max-width:280px;margin:12px auto 0">Contact Developer on WhatsApp</button></div>
-<script>
+<div class="footer">
+<button type="button" aria-label="Contact Developer" onclick="window.open('https://t.me/eimdee01','_blank')" style="width:48px;height:48px;padding:0;margin:0 auto;border-radius:50%;background:#229ED9;display:flex;align-items:center;justify-content:center">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M9.04 15.31l-.38 4.02c.55 0 .79-.24 1.08-.53l2.59-2.32 5.37 3.94c.98.54 1.69.26 1.96-.91L22.9 3.9c.3-1.45-.52-2.02-1.5-1.66L2.4 9.6c-1.42.55-1.4 1.34-.24 1.7l4.86 1.52L18.3 5.7c.53-.35 1.02-.16.62.2L9.04 15.31z"/></svg>
+</button>
+<div style="font-size:12px;color:#9aa3b2;margin-top:8px">Contact Developer</div>
+</div><script>
 var SUPABASE_URL="https://kahdkupoqeisfngenprt.supabase.co";
 var SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
 var BUCKET='My Safe Box',STORAGE_LIMIT=1024*1024*1024,MAX_PIN_ATTEMPTS=5,currentTab='All',isUploading=false,supabaseClient=null;
