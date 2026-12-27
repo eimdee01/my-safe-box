@@ -7,19 +7,16 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 ![Status](https://img.shields.io/badge/status-active-success)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Built with](https://img.shields.io/badge/built%20with-JavaScript%20%2B%20Supabase-purple)
-## Screenshots
 
 ## Screenshots
 
 | Lock Screen | Attempts Remaining | Recovery Code |
 | :---: | :---: | :---: |
-| <img src="screenshots/01-lockscreen.png" width="220"> | <img src="screenshots/02-lockscreen.png" width="220"> | <img src="screenshots/pin-reset-screen.png" width="220"> |
+| <img src="01-lockscreen.png" width="220"> | <img src="02-lockscreen.png" width="220"> | <img src="pin-reset-screen.png" width="220"> |
 
 | Dashboard Tabs | Change PIN | Uploaded Files |
 | :---: | :---: | :---: |
-| <img src="screenshots/dashboardtabs.png" width="220"> | <img src="screenshots/change-pin-screen.png" width="220"> | <img src="screenshots/uploaded-files.png" width="220"> |  
-</p>
-
+| <img src="dashboardtabs.png" width="220"> | <img src="change-pin-screen.png" width="220"> | <img src="uploaded-files.png" width="220"> |
 ## Features
 
 - **Private vault per user** - Files are isolated by Telegram user ID
