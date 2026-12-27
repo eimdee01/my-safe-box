@@ -9,10 +9,15 @@ Store your personal photos, videos, and documents in your own isolated folder, a
 ![Built with](https://img.shields.io/badge/built%20with-JavaScript%20%2B%20Supabase-purple)
 ## Screenshots
 
-<p align="center">
-  <img src="lockscreen.jpg" width="45%" alt="PIN lock screen">
-  <img src="dashboard1.jpg" width="45%" alt="Vault dashboard">
-  
+## Screenshots
+
+| Lock Screen | Attempts Remaining | Recovery Code |
+| :---: | :---: | :---: |
+| <img src="screenshots/01-lockscreen.png" width="220"> | <img src="screenshots/02-lockscreen.png" width="220"> | <img src="screenshots/pin-reset-screen.png" width="220"> |
+
+| Dashboard Tabs | Change PIN | Uploaded Files |
+| :---: | :---: | :---: |
+| <img src="screenshots/dashboardtabs.png" width="220"> | <img src="screenshots/change-pin-screen.png" width="220"> | <img src="screenshots/uploaded-files.png" width="220"> |  
 </p>
 
 ## Features
