@@ -27,7 +27,15 @@ button:disabled{background:#475569}button.secondary{background:#2a2f3a}button.da
 .upload-btn{display:block;text-align:center;background:#242a36;border:1px dashed #475569;padding:16px;border-radius:14px;cursor:pointer;font-weight:700}
 .recoveryCode{background:#0f1115;border:1px dashed #6c5ce7;border-radius:12px;padding:16px;font-size:20px;font-weight:800;letter-spacing:2px;margin:16px 0;word-break:break-all}
 .warning{color:#facc15;font-size:13px;line-height:1.6}
-</style></head><body>
+#lockScreen{background:#0f1115}
+#lockScreen h2{font-size:38px!important;margin:0 0 8px;letter-spacing:-1px}
+#lockScreen h2::after{content:"Your private vault";display:block;font-size:13px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#a29bfe;margin-top:10px}
+#welcomeText{font-size:15px;margin:18px 0 20px}
+#pinInput{background:#1a1e26!important;border:1px solid #2a2f3a!important;border-radius:18px!important;padding:18px!important;font-size:28px!important;outline:none}
+#pinInput:focus{border-color:#6c5ce7!important;box-shadow:0 0 0 4px rgba(108,92,231,.25)}
+#unlockBtn{background:linear-gradient(135deg,#6c5ce7,#00b894)!important;border-radius:18px!important;padding:17px!important;font-size:17px!important;margin-top:16px}
+#unlockBtn:active{transform:scale(.98)}
+#lockScreen p:last-child{margin-top:22px!important}</style></head><body>
 <div id="lockScreen"><h2 style="font-size:32px">My Safe Box</h2><p style="color:#9aa3b2" id="welcomeText">Enter your PIN to open</p>
 <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="....">
 <button id="unlockBtn" type="button" onclick="unlock()">Unlock</button>
