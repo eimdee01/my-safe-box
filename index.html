@@ -138,4 +138,49 @@ function getPrivateUrl(p){return supabaseClient.storage.from(BUCKET).createSigne
 function getUserId(){try{var u=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe?Telegram.WebApp.initDataUnsafe.user:null;if(u&&u.id)return 'tg_'+u.id;}catch(e){}var id=localStorage.getItem('safebox_web_id');if(!id){id='web_'+Date.now()+'_'+Math.floor(Math.random()*1000000);localStorage.setItem('safebox_web_id',id);}return id;}
 function handleFileSelect(){var c=document.getElementById('file').files.length;if(!c)return;if(isUploading){alert('Please wait');return;}document.getElementById('selectedCount').textContent=c+' file(s) selected - uploading...';upload();}
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();try{Telegram.WebApp.setHeaderColor('#0f1115');Telegram.WebApp.setBackgroundColor('#0f1115');}catch(e){}var tgUser=Telegram.WebApp.initDataUnsafe?Telegram.WebApp.initDataUnsafe.user:null;if(tgUser)document.getElementById('userText').textContent='Logged in as @'+(tgUser.username||tgUser.first_name)+' - only you can see your files.';}
-  function upload(){if(!supabaseClient){alert('Supabase not connected.');return;
+  function upload(){if(!supabaseClient){alert('Supabase not connected.');return;}
+async function load(){
+  const g=document.getElementById('gallery');
+  if(!g||!sb||!currentUser)return;
+  g.innerHTML='<p>Loading...</p>';
+  const {data,error}=await sb.storage.from('safe-box').list(currentUser.id,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  if(error){g.innerHTML='';t(error.message);return;}
+  const files=(data||[]).filter(f=>f.name!=='.emptyFolderPlaceholder');
+  if(!files.length){g.innerHTML='<p>No files yet. Upload something.</p>';return;}
+  g.innerHTML='';
+  for(const f of files){
+    const path=currentUser.id+'/'+f.name;
+    const {data:s}=await sb.storage.from('safe-box').createSignedUrl(path,3600);
+    const url=s?s.signedUrl:'';
+    const div=document.createElement('div');
+    div.className='item';
+    const lower=f.name.toLowerCase();
+    if(/\.(jpg|jpeg|png|gif|webp)$/.test(lower)){
+      div.innerHTML='<img src="'+url+'" style="width:100%;border-radius:12px">';
+    }else if(/\.(mp4|webm|mov)$/.test(lower)){
+      div.innerHTML='<video src="'+url+'" controls style="width:100%;border-radius:12px"></video>';
+    }else{
+      div.innerHTML='<p style="word-break:break-all">'+f.name+'</p>';
+    }
+    const row=document.createElement('div');
+    const a=document.createElement('a');
+    a.href=url;a.target='_blank';a.textContent='Open';
+    const btn=document.createElement('button');
+    btn.textContent='Delete';
+    btn.onclick=function(){del(path);};
+    row.appendChild(a);
+    row.appendChild(btn);
+    div.appendChild(row);
+    g.appendChild(div);
+  }
+}
+async function del(path){
+  if(!confirm('Delete this file?'))return;
+  const {error}=await sb.storage.from('safe-box').remove([path]);
+  if(error){t(error.message);return;}
+  t('Deleted');
+  load();
+}
+</script>
+</body>
+</html>
