@@ -2,149 +2,148 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Safe Box</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My Safe Box - Private</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;max-width:900px;margin:auto}
-h1{font-size:30px;margin:8px 0 2px}.sub{color:#9aa3b2;margin:0 0 16px}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px}
+h1{font-size:28px;margin:6px 0 2px} p.sub{color:#9aa3b2;margin:0 0 16px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
-label{font-size:13px;color:#9aa3b2;display:block;margin:12px 0 6px}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;font-size:16px}
 button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
-button.secondary{background:#2a2f3a}button.danger{background:#e74c3c;padding:8px;font-size:13px}
-button.download{background:#00b894;padding:8px;font-size:13px}
+button.secondary{background:#2a2f3a} button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}
+button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(min-width:700px){.grid{grid-template-columns:1fr 1fr 1fr}}
-.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;padding-bottom:10px}
-.item img,.item video{width:100%;height:160px;object-fit:cover;display:block;background:#000}
-.item .name{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
-.item button{width:calc(100% - 20px);margin:6px 10px 0}
-.fileicon{height:160px;display:flex;align-items:center;justify-content:center;font-size:56px;background:#12151c}
-.hidden{display:none}.topbar{display:flex;justify-content:space-between;align-items:center}
+.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
+.item img{width:100%;height:160px;object-fit:cover;display:block}
+.item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
+#lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#lockScreen input{max-width:280px;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:22px;letter-spacing:8px}
+#lockScreen button{max-width:280px}
+.topbar{display:flex;justify-content:space-between;align-items:center}
 .topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
-#msg{font-size:14px;margin-top:12px;min-height:20px;color:#a3e635}
-.badge{display:inline-block;background:#00b894;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.badge{display:inline-block;background:#00b894;color:#fff;font-size:11px;padding:4px 10px;border-radius:20px;font-weight:700}
 </style>
 </head>
 <body>
-<h1>My Safe Box</h1>
-<p class="sub">Your private vault. Only you can see your files.</p>
-
-<div class="card" id="authCard">
-<b id="authTitle">Welcome back</b>
-<label>Email</label>
-<input id="email" type="email" placeholder="you@example.com" autocomplete="email">
-<label>Password</label>
-<input id="password" type="password" placeholder="Your password" autocomplete="current-password">
-<button id="authBtn" onclick="handleAuth()">Log In</button>
-<button class="secondary" id="toggleBtn" onclick="toggleMode()">New here? Create account</button>
-<div id="msg"></div>
+<div id="lockScreen">
+  <h2 style="font-size:32px">My Safe Box</h2>
+  <p style="color:#9aa3b2" id="welcomeText">Hi</p>
+  <p style="color:#9aa3b2;font-size:13px" id="lockSub">Enter your PIN</p>
+  <input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+  <button id="unlockBtn" onclick="handlePin()">Unlock</button>
+  <p id="lockError" style="color:#e74c3c;font-size:13px"></p>
+  <p style="color:#666;font-size:11px" id="debugText"></p>
 </div>
-
-<div id="app" class="hidden">
-<div class="topbar"><span class="badge">PRIVATE VAULT</span><button onclick="logout()">Log Out</button></div>
-<p class="sub" id="userText" style="margin-top:12px"></p>
+<div class="topbar"><h1 style="margin:0">My Safe Box</h1><button onclick="lock()">Lock</button></div>
+<p class="sub" id="userText">Private vault — only you can see your pictures.</p>
+<p><span class="badge">PRIVATE MODE</span></p>
 <div class="card">
-<b>Upload to your vault</b>
-<input type="file" id="file" multiple style="margin-top:12px">
-<button onclick="upload()">Upload</button>
-<div id="uploadStatus" style="margin-top:10px;font-size:14px"></div>
-<button class="secondary" onclick="load()">↻ Refresh</button>
+  <b>Upload to YOUR Vault</b>
+  <input type="file" id="file" accept="image/*" style="margin-top:12px">
+  <button onclick="upload()">Upload</button>
+  <div id="uploadStatus"></div>
+  <button class="secondary" onclick="load()">↻ Refresh Gallery</button>
 </div>
 <div id="gallery" class="grid"></div>
-</div>
-
 <script>
-const SUPABASE_URL="https://kahdkupoqeisfngenprt.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
-const BUCKET="My Safe Box";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let mode="login", user=null;
-const $=id=>document.getElementById(id);
-
-function toggleMode(){
-  mode = mode==="login" ? "signup" : "login";
-  $("authTitle").textContent = mode==="login" ? "Welcome back" : "Create your vault";
-  $("authBtn").textContent = mode==="login" ? "Log In" : "Sign Up";
-  $("toggleBtn").textContent = mode==="login" ? "New here? Create account" : "Already have an account? Log in";
-  $("msg").textContent="";
-}
-
-async function handleAuth(){
-  const email=$("email").value.trim(), password=$("password").value;
-  if(!email||password.length<6){$("msg").textContent="Enter email and a password of 6+ characters";return;}
-  $("msg").textContent="Please wait...";
-  const res = mode==="signup"
-    ? await db.auth.signUp({email,password})
-    : await db.auth.signInWithPassword({email,password});
-  if(res.error){$("msg").textContent="❌ "+res.error.message;return;}
-  if(mode==="signup" && !res.data.session){
-    $("msg").textContent="Account created. Now log in.";
-    toggleMode(); return;
+const SUPABASE_URL = "https://kahdkupoqeisfngenprt.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
+const BUCKET = 'My Safe Box';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUserId = "guest";
+let currentUserName = "Guest";
+let isNewUser = true;
+let userFolder = "guest";
+try {
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready(); tg.expand();
+    tg.setHeaderColor('#0f1115'); tg.setBackgroundColor('#0f1115');
+    const u = tg.initDataUnsafe?.user;
+    if (u) {
+      currentUserId = String(u.id);
+      currentUserName = u.username ? "@" + u.username : (u.first_name || "Friend");
+      userFolder = "private_" + currentUserId;
+    }
   }
-  checkSession();
+} catch(e) {}
+async function initLock(){
+  document.getElementById('debugText').textContent = "ID: " + currentUserId + " | " + currentUserName;
+  if(currentUserId === "guest"){
+    document.getElementById('welcomeText').textContent = "Open from Telegram for private vault";
+    document.getElementById('lockSub').textContent = "Web preview uses Guest mode";
+    document.getElementById('unlockBtn').textContent = "Enter as Guest";
+    return;
+  }
+  document.getElementById('welcomeText').textContent = "Hi " + currentUserName + "";
+  document.getElementById('lockSub').textContent = "Checking your PIN...";
+  try {
+    const {data, error} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
+    if(error && error.code !== 'PGRST116'){
+      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
+      document.getElementById('unlockBtn').textContent = "Create My PIN";
+      isNewUser = true;
+      return;
+    }
+    if(!data){
+      isNewUser = true;
+      document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
+      document.getElementById('unlockBtn').textContent = "Create My PIN";
+    } else {
+      isNewUser = false;
+      document.getElementById('lockSub').textContent = "Enter YOUR personal PIN";
+      document.getElementById('unlockBtn').textContent = "Unlock";
+    }
+  } catch(e){
+    isNewUser = true;
+    document.getElementById('lockSub').textContent = "First time? Create YOUR personal PIN (4-6 digits)";
+    document.getElementById('unlockBtn').textContent = "Create My PIN";
+    document.getElementById('lockError').textContent = "Connection issue, try create PIN: " + e.message;
+  }
+  document.getElementById('userText').textContent = "Private vault for " + currentUserName;
 }
-
-async function logout(){ await db.auth.signOut(); location.reload(); }
-
-async function checkSession(){
-  const {data}=await db.auth.getSession();
-  user=data.session?.user||null;
-  if(user){
-    $("authCard").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("userText").textContent="Vault for "+user.email;
+async function handlePin(){
+  const pin = document.getElementById('pinInput').value.trim();
+  if(pin.length < 4){ document.getElementById('lockError').textContent = "PIN must be 4-6 digits"; return; }
+  if(currentUserId === "guest"){ document.getElementById('lockScreen').style.display='none'; load(); return; }
+  if(isNewUser){
+    const {error} = await supabaseClient.from('user_pins').insert({telegram_id: currentUserId, username: currentUserName, pin: pin});
+    if(error){ document.getElementById('lockError').textContent = "Error: " + error.message; return; }
+    document.getElementById('lockScreen').style.display='none';
     load();
+  } else {
+    const {data} = await supabaseClient.from('user_pins').select('*').eq('telegram_id', currentUserId).single();
+    if(data && data.pin === pin){ document.getElementById('lockScreen').style.display='none'; load(); }
+    else { document.getElementById('lockError').textContent = 'Wrong PIN for ' + currentUserName + ''; }
   }
 }
-
+function lock(){ document.getElementById('lockScreen').style.display='flex'; document.getElementById('pinInput').value=''; }
 async function upload(){
-  const files=[...$("file").files];
-  if(!files.length){alert("Choose a file first");return;}
-  for(const f of files){
-    $("uploadStatus").textContent="Uploading "+f.name+"...";
-    const path=user.id+"/"+Date.now()+"_"+f.name.replace(/\s/g,"_");
-    const {error}=await db.storage.from(BUCKET).upload(path,f);
-    if(error){$("uploadStatus").textContent="❌ "+error.message;return;}
-  }
-  $("uploadStatus").textContent="Uploaded ✅";
-  $("file").value="";
+  const f=document.getElementById('file').files[0];
+  if(!f){alert('Choose a picture first');return;}
+  document.getElementById('uploadStatus').textContent='Uploading to your private vault...';
+  const name = userFolder + '/' + Date.now() + '_' + f.name.replace(/\s/g,'_');
+  const {error}=await supabaseClient.storage.from(BUCKET).upload(name,f);
+  if(error){document.getElementById('uploadStatus').textContent='Error: '+error.message;return;}
+  document.getElementById('uploadStatus').textContent='Uploaded 
+     to your vault';
   load();
 }
-
 async function load(){
-  const g=$("gallery"); g.innerHTML="<p>Loading your vault...</p>";
-  const {data,error}=await db.storage.from(BUCKET).list(user.id,{limit:200,sortBy:{column:"created_at",order:"desc"}});
-  if(error){g.innerHTML="<p>❌ "+error.message+"</p>";return;}
-  const files=(data||[]).filter(f=>f.name!==".emptyFolderPlaceholder");
-  if(!files.length){g.innerHTML="<p style='color:#9aa3b2'>Your vault is empty. Upload your first file 🔒</p>";return;}
-  const paths=files.map(f=>user.id+"/"+f.name);
-  const {data:signed}=await db.storage.from(BUCKET).createSignedUrls(paths,3600);
-  g.innerHTML="";
-  files.forEach((f,i)=>{
-    const url=signed[i].signedUrl;
-    const clean=f.name.split("_").slice(1).join("_")||f.name;
-    const ext=clean.split(".").pop().toLowerCase();
-    let media;
-    if(["jpg","jpeg","png","gif","webp"].includes(ext)) media=`<img src="${url}">`;
-    else if(["mp4","webm","mov"].includes(ext)) media=`<video src="${url}" controls></video>`;
-    else media=`<div class="fileicon">📄</div>`;
-    const div=document.createElement("div"); div.className="item";
-    div.innerHTML=media+`<div class="name">${clean}</div>
-      <a href="${url}" download="${clean}"><button class="download">⬇️ Download</button></a>
-      <button class="danger">Delete</button>`;
-    div.querySelector(".danger").onclick=()=>del(paths[i]);
+  const {data} = await supabaseClient.storage.from(BUCKET).list(userFolder,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  const g=document.getElementById('gallery'); g.innerHTML='';
+  if(!data||data.length===0){g.innerHTML='<p style="color:#9aa3b2">Your vault is empty. Upload your first picture</p>';return;}
+  data.forEach(file=>{
+    const path = userFolder + '/' + file.name;
+    const {data:pub} = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+    const div=document.createElement('div'); div.className='item';
+    div.innerHTML=`<img src="${pub.publicUrl}"><div>${currentUserName} • ${file.name.split('_').slice(1).join('_')}</div><a href="${pub.publicUrl}" download="${file.name}"><button class="download">Download</button></a><button class="danger" onclick="del('${path}')">Delete</button>`;
     g.appendChild(div);
   });
 }
-
-async function del(path){
-  if(!confirm("Delete this file permanently?"))return;
-  await db.storage.from(BUCKET).remove([path]);
-  load();
-}
-checkSession();
+async function del(path){ if(!confirm('Delete this from your vault?')) return; await supabaseClient.storage.from(BUCKET).remove([path]); load(); }
+initLock();
 </script>
 </body>
 </html>
