@@ -1,147 +1,150 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Safe Box</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;padding-bottom:40px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#fff;padding:16px;max-width:900px;margin:auto}
+h1{font-size:30px;margin:8px 0 2px}.sub{color:#9aa3b2;margin:0 0 16px}
 .card{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:16px;margin-bottom:16px}
+label{font-size:13px;color:#9aa3b2;display:block;margin:12px 0 6px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;font-size:16px}
 button{width:100%;padding:13px;border:0;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:700;font-size:15px;margin-top:12px;cursor:pointer}
-button:disabled{background:#475569}button.secondary{background:#2a2f3a}button.danger{background:#e74c3c;padding:8px;font-size:13px;margin-top:8px}button.download{background:#00b894;padding:8px;font-size:13px;margin-top:6px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a}
+button.secondary{background:#2a2f3a}button.danger{background:#e74c3c;padding:8px;font-size:13px}
+button.download{background:#00b894;padding:8px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(min-width:700px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.item{background:#1a1e26;border-radius:16px;overflow:hidden;border:1px solid #2a2f3a;padding-bottom:10px}
 .item img,.item video{width:100%;height:160px;object-fit:cover;display:block;background:#000}
-.filePreview{width:100%;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#242a36}.filePreview b{font-size:32px}.filePreview span{font-size:12px;color:#9aa3b2;margin-top:6px;text-transform:uppercase}
-.item div{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
-#lockScreen{position:fixed;inset:0;background:#0f1115;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-#lockScreen input{max-width:280px;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#1a1e26;color:#fff;text-align:center;font-size:22px;letter-spacing:8px;width:100%}
-#lockScreen button{max-width:280px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-.modal .box{background:#1a1e26;border:1px solid #2a2f3a;border-radius:16px;padding:20px;width:100%;max-width:340px}
-.modal input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff;text-align:center;font-size:16px;letter-spacing:2px;margin-top:10px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}.topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
-.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}.tabs button{width:auto;white-space:nowrap;padding:10px 16px;margin:0;background:#2a2f3a;font-size:14px}.tabs button.active{background:#6c5ce7}
-.folderLabel{font-size:11px;color:#9aa3b2;background:#2a2f3a;display:inline-block;padding:3px 8px;border-radius:20px;margin:0 0 8px 10px}
-.progressBg{background:#2a2f3a;height:10px;border-radius:20px;overflow:hidden;margin-top:10px}.progressFill{background:#00b894;height:100%;width:0%;transition:width .5s}
-.footer{margin-top:24px;text-align:center}.hint{font-size:13px;color:#9aa3b2;line-height:1.6}.limit{font-size:12px;color:#64748b}
-.upload-btn{display:block;text-align:center;background:#242a36;border:1px dashed #475569;padding:16px;border-radius:14px;cursor:pointer;font-weight:700}
-.recoveryCode{background:#0f1115;border:1px dashed #6c5ce7;border-radius:12px;padding:16px;font-size:20px;font-weight:800;letter-spacing:2px;margin:16px 0;word-break:break-all}
-.warning{color:#facc15;font-size:13px;line-height:1.6}
-#lockScreen{background:#0f1115}
-#lockScreen h2{font-size:38px!important;margin:0 0 8px;letter-spacing:-1px}
-#lockScreen h2::after{content:"Your private vault";display:block;font-size:13px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#a29bfe;margin-top:10px}
-#welcomeText{font-size:15px;margin:18px 0 20px}
-#pinInput{background:#1a1e26!important;border:1px solid #2a2f3a!important;border-radius:18px!important;padding:18px!important;font-size:28px!important;outline:none}
-#pinInput:focus{border-color:#6c5ce7!important;box-shadow:0 0 0 4px rgba(108,92,231,.25)}
-#unlockBtn{background:linear-gradient(135deg,#6c5ce7,#00b894)!important;border-radius:18px!important;padding:17px!important;font-size:17px!important;margin-top:16px}
-#unlockBtn:active{transform:scale(.98)}
-#lockScreen p:last-child{margin-top:22px!important}
-body{background:#0f1115}
-.topbar h1{font-size:28px!important;letter-spacing:-.5px}
-.topbar button{background:#1a1e26!important;border:1px solid #2a2f3a;border-radius:12px!important;padding:10px 14px!important}
-.card{background:#151922!important;border:1px solid #232936!important;border-radius:20px!important;padding:18px!important}
-.upload-btn{background:#1a1e26!important;border:1px dashed #3a4256!important;border-radius:16px!important;padding:20px!important}
-.upload-btn:active{border-color:#6c5ce7}
-.progressBg{background:#232936!important;height:8px!important}
-.progressFill{background:linear-gradient(90deg,#6c5ce7,#00b894)!important}
-.tabs button{background:#1a1e26!important;border:1px solid #232936;border-radius:14px!important;padding:11px 18px!important}
-.tabs button.active{background:#6c5ce7!important;border-color:#6c5ce7}
-.item{background:#151922!important;border:1px solid #232936!important;border-radius:18px!important}
-.folderLabel{background:#232936!important;color:#a29bfe!important}
-button{border-radius:14px!important}
-button.secondary{background:#232936!important}
-button.download{background:#00b894!important;border-radius:10px!important}
-button.danger{background:#2a1e26!important;color:#ff7675!important;border:1px solid #4a2a36;border-radius:10px!important}
-.footer button{border-radius:14px!important}</style></head><body>
-<div id="lockScreen"><h2 style="font-size:32px">My Safe Box</h2><p style="color:#9aa3b2" id="welcomeText">Enter your PIN to open</p>
-<input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="....">
-<button id="unlockBtn" type="button" onclick="unlock()">Unlock</button>
-<p id="lockError" style="color:#e74c3c;font-size:13px;line-height:1.6"></p>
-<p style="font-size:12px;color:#9aa3b2"><span onclick="openResetPin()" style="text-decoration:underline;cursor:pointer">Forgot PIN? Use recovery code</span></p></div>
+.item .name{padding:10px;font-size:12px;word-break:break-all;color:#cbd5e1}
+.item button{width:calc(100% - 20px);margin:6px 10px 0}
+.fileicon{height:160px;display:flex;align-items:center;justify-content:center;font-size:56px;background:#12151c}
+.hidden{display:none}.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar button{width:auto;padding:8px 14px;font-size:13px;margin:0;background:#2a2f3a}
+#msg{font-size:14px;margin-top:12px;min-height:20px;color:#a3e635}
+.badge{display:inline-block;background:#00b894;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>My Safe Box</h1>
+<p class="sub">Your private vault. Only you can see your files.</p>
 
-<div id="recoveryScreen" class="modal"><div class="box"><h3 style="margin:0">Your Recovery Code</h3>
-<p class="warning">Save your recovery code as it'll be required to reset or change your pin</p>
-<div id="recoveryCodeText" class="recoveryCode"></div>
-<p style="color:#9aa3b2;font-size:13px">Screenshot it or write it somewhere safe. We will not show it again.</p>
-<button type="button" onclick="copyRecoveryCode()">Copy Code</button>
-<button class="secondary" type="button" onclick="closeRecoveryScreen()">I Have Saved It</button></div></div>
+<div class="card" id="authCard">
+<b id="authTitle">Welcome back</b>
+<label>Email</label>
+<input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Your password" autocomplete="current-password">
+<button id="authBtn" onclick="handleAuth()">Log In</button>
+<button class="secondary" id="toggleBtn" onclick="toggleMode()">New here? Create account</button>
+<div id="msg"></div>
+</div>
 
-<div id="resetPinScreen" class="modal"><div class="box"><h3 style="margin:0">Reset Your PIN</h3>
-<p style="color:#9aa3b2;font-size:13px">Enter your recovery code, then your new PIN</p>
-<input id="resetRecoveryCode" type="text" placeholder="MSB-XXXX-XXXX-XXXX" autocapitalize="characters">
-<input id="resetNewPin" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN">
-<input id="resetConfirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm New PIN">
-<p id="resetPinError" style="color:#e74c3c;font-size:13px"></p>
-<button type="button" onclick="resetPinWithCode()">Reset PIN</button>
-<button class="secondary" type="button" onclick="closeResetPin()">Cancel</button></div></div>
-
-<div id="changePinScreen" class="modal"><div class="box"><h3 style="margin:0">Change Your PIN</h3>
-<p style="color:#9aa3b2;font-size:13px">Enter your old PIN, recovery code, then your new PIN</p>
-<input id="oldPin" type="password" inputmode="numeric" maxlength="6" placeholder="Old PIN">
-<input id="changeRecoveryCode" type="text" placeholder="Recovery Code" autocapitalize="characters">
-<input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="New PIN">
-<input id="confirmPin" type="password" inputmode="numeric" maxlength="6" placeholder="Confirm New PIN">
-<p id="changePinError" style="color:#e74c3c;font-size:13px"></p>
-<button type="button" onclick="saveNewPin()">Save New PIN</button>
-<button class="secondary" type="button" onclick="closeChangePin()">Cancel</button></div></div>
-
-<div class="topbar"><h1 style="margin:0;font-size:24px">My Safe Box</h1><div style="display:flex;gap:8px"><button type="button" onclick="openChangePin()">Change PIN</button><button type="button" onclick="lock()">Lock</button></div></div>
-<p style="color:#9aa3b2" id="userText">Your private files - only you can see them.</p>
-<div class="card"><div style="display:flex;justify-content:space-between"><b>Storage</b><span id="storageText" style="font-size:13px;color:#9aa3b2">Calculating...</span></div>
-<div class="progressBg"><div id="storageBar" class="progressFill"></div></div><div id="storageDetail" style="font-size:12px;color:#9aa3b2;margin-top:8px"></div></div>
-<div class="card"><b>Upload Files</b><p class="hint">Select media you want to upload. You can select more than one file at a time.</p><p class="limit">Max 50MB per file</p>
-<label class="upload-btn" for="file">Choose Files</label><input type="file" id="file" multiple hidden onchange="handleFileSelect()">
-<div id="selectedCount" style="font-size:13px;margin-top:8px;color:#9aa3b2"></div><div id="uploadStatus" style="font-size:13px;margin-top:8px;color:#9aa3b2"></div>
-<button class="secondary" type="button" onclick="load()">Refresh</button></div>
-<div class="tabs"><button type="button" onclick="setTab('All')" id="tabAll" class="active">All</button><button type="button" onclick="setTab('Images')" id="tabImages">Images</button><button type="button" onclick="setTab('Videos')" id="tabVideos">Videos</button><button type="button" onclick="setTab('Other')" id="tabOther">Other</button></div>
-<div style="margin:0 0 10px;font-weight:700">Your Files <span id="fileCount" style="font-weight:400;color:#9aa3b2;font-size:13px"></span></div>
+<div id="app" class="hidden">
+<div class="topbar"><span class="badge">PRIVATE VAULT</span><button onclick="logout()">Log Out</button></div>
+<p class="sub" id="userText" style="margin-top:12px"></p>
+<div class="card">
+<b>Upload to your vault</b>
+<input type="file" id="file" multiple style="margin-top:12px">
+<button onclick="upload()">Upload</button>
+<div id="uploadStatus" style="margin-top:10px;font-size:14px"></div>
+<button class="secondary" onclick="load()">↻ Refresh</button>
+</div>
 <div id="gallery" class="grid"></div>
-<div class="footer">
-<button type="button" aria-label="Contact Developer" onclick="window.open('https://t.me/eimdee01','_blank')" style="width:48px;height:48px;padding:0;margin:0 auto;border-radius:50%;background:#229ED9;display:flex;align-items:center;justify-content:center">
-<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M9.04 15.31l-.38 4.02c.55 0 .79-.24 1.08-.53l2.59-2.32 5.37 3.94c.98.54 1.69.26 1.96-.91L22.9 3.9c.3-1.45-.52-2.02-1.5-1.66L2.4 9.6c-1.42.55-1.4 1.34-.24 1.7l4.86 1.52L18.3 5.7c.53-.35 1.02-.16.62.2L9.04 15.31z"/></svg>
-</button>
-<div style="font-size:12px;color:#9aa3b2;margin-top:8px">Contact Developer</div>
-</div><script>
-var SUPABASE_URL="https://kahdkupoqeisfngenprt.supabase.co";
-var SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
-var BUCKET='My Safe Box',STORAGE_LIMIT=1024*1024*1024,MAX_PIN_ATTEMPTS=5,currentTab='All',isUploading=false,supabaseClient=null;
-try{if(window.supabase)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
-function getFailedAttempts(){return parseInt(localStorage.getItem('safebox_failed_attempts')||'0',10);}
-function isLockedOut(){return localStorage.getItem('safebox_locked_out')==='yes'||getFailedAttempts()>=MAX_PIN_ATTEMPTS;}
-function clearFailedAttempts(){localStorage.removeItem('safebox_failed_attempts');localStorage.removeItem('safebox_locked_out');}
-function normalizeCode(c){return c.toUpperCase().replace(/[^A-Z0-9]/g,'');}
-function hashText(t){if(window.crypto&&crypto.subtle){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');});}var h=0;for(var i=0;i<t.length;i++)h=((h<<5)-h+t.charCodeAt(i))|0;return Promise.resolve('fallback_'+h);}
-function generateRecoveryCode(){var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',parts=[];for(var p=0;p<3;p++){var part='';for(var i=0;i<4;i++)part+=chars[Math.floor(Math.random()*chars.length)];parts.push(part);}return 'MSB-'+parts.join('-');}
-function createAndShowRecoveryCode(){var code=generateRecoveryCode();return hashText(normalizeCode(code)).then(function(hash){localStorage.setItem('safebox_recovery_hash',hash);document.getElementById('recoveryCodeText').textContent=code;document.getElementById('recoveryScreen').style.display='flex';});}
-function copyRecoveryCode(){var code=document.getElementById('recoveryCodeText').textContent;if(navigator.clipboard)navigator.clipboard.writeText(code).then(function(){alert('Recovery code copied');});else alert(code);}
-function closeRecoveryScreen(){document.getElementById('recoveryScreen').style.display='none';}
-function verifyRecoveryCode(code){var saved=localStorage.getItem('safebox_recovery_hash');if(!saved)return Promise.resolve(false);return hashText(normalizeCode(code)).then(function(hash){return hash===saved;});}
-function afterUnlock(){clearFailedAttempts();document.getElementById('lockScreen').style.display='none';load();if(!localStorage.getItem('safebox_recovery_hash'))createAndShowRecoveryCode();}
-function unlock(){var input=document.getElementById('pinInput'),pin=input.value.trim(),err=document.getElementById('lockError'),saved=localStorage.getItem('safebox_pin_main');err.style.color='#e74c3c';if(saved&&isLockedOut()){updateLockScreen();return;}if(!pin||pin.length<4){err.textContent='PIN must be at least 4 numbers';return;}if(!saved){localStorage.setItem('safebox_pin_main',pin);err.textContent='';afterUnlock();}else if(pin===saved){input.value='';err.textContent='';afterUnlock();}else{var a=getFailedAttempts()+1;localStorage.setItem('safebox_failed_attempts',String(a));input.value='';if(a>=MAX_PIN_ATTEMPTS){localStorage.setItem('safebox_locked_out','yes');updateLockScreen();}else{var r=MAX_PIN_ATTEMPTS-a;err.textContent='Wrong PIN. '+r+' attempt'+(r===1?'':'s')+' remaining before lockout.';}}}
-function openResetPin(){if(!localStorage.getItem('safebox_recovery_hash')){alert('No recovery code has been set up on this device yet. Unlock with your PIN first to create one.');return;}document.getElementById('resetRecoveryCode').value='';document.getElementById('resetNewPin').value='';document.getElementById('resetConfirmPin').value='';document.getElementById('resetPinError').textContent='';document.getElementById('resetPinScreen').style.display='flex';}
-function closeResetPin(){document.getElementById('resetPinScreen').style.display='none';}
-function resetPinWithCode(){var code=document.getElementById('resetRecoveryCode').value.trim(),np=document.getElementById('resetNewPin').value.trim(),cp=document.getElementById('resetConfirmPin').value.trim(),err=document.getElementById('resetPinError');if(!code){err.textContent='Enter your recovery code';return;}if(!np||np.length<4){err.textContent='New PIN must be at least 4 numbers';return;}if(np!==cp){err.textContent='New PINs do not match';return;}verifyRecoveryCode(code).then(function(ok){if(!ok){err.textContent='Recovery code is wrong';return;}localStorage.setItem('safebox_pin_main',np);clearFailedAttempts();closeResetPin();updateLockScreen();var e=document.getElementById('lockError');e.style.color='#00b894';e.textContent='PIN reset. Unlock with your new PIN.';});}
-function lock(){document.getElementById('lockScreen').style.display='flex';document.getElementById('pinInput').value='';updateLockScreen();}
-function updateLockScreen(){var saved=localStorage.getItem('safebox_pin_main'),w=document.getElementById('welcomeText'),input=document.getElementById('pinInput'),btn=document.getElementById('unlockBtn'),err=document.getElementById('lockError');if(saved&&isLockedOut()){w.textContent='Vault locked';input.disabled=true;btn.disabled=true;btn.textContent='Locked';err.style.color='#e74c3c';err.textContent='Too many wrong PIN attempts. Reset your PIN with your recovery code to unlock your vault.';return;}input.disabled=false;btn.disabled=false;btn.textContent='Unlock';w.textContent=!saved?'Create your own PIN to lock your box':'Enter your PIN to open';}
-function openChangePin(){document.getElementById('oldPin').value='';document.getElementById('changeRecoveryCode').value='';document.getElementById('newPin').value='';document.getElementById('confirmPin').value='';document.getElementById('changePinError').textContent='';document.getElementById('changePinScreen').style.display='flex';}
-function closeChangePin(){document.getElementById('changePinScreen').style.display='none';}
-function saveNewPin(){var oldPin=document.getElementById('oldPin').value.trim(),code=document.getElementById('changeRecoveryCode').value.trim(),np=document.getElementById('newPin').value.trim(),cp=document.getElementById('confirmPin').value.trim(),err=document.getElementById('changePinError'),saved=localStorage.getItem('safebox_pin_main');if(oldPin!==saved){err.textContent='Old PIN is wrong';return;}if(!code){err.textContent='Enter your recovery code';return;}if(!np||np.length<4){err.textContent='New PIN must be at least 4 numbers';return;}if(np!==cp){err.textContent='New PINs do not match';return;}verifyRecoveryCode(code).then(function(ok){if(!ok){err.textContent='Recovery code is wrong';return;}localStorage.setItem('safebox_pin_main',np);clearFailedAttempts();closeChangePin();alert('PIN changed successfully');});}
-function setTab(tab){currentTab=tab;['All','Images','Videos','Other'].forEach(function(t){document.getElementById('tab'+t).className=t===tab?'active':'';});load();}
-function getExt(n){var p=n.split('.');return p.length<2?'':p[p.length-1].toLowerCase();}
-function isImageFile(n){return ['jpg','jpeg','png','gif','webp','heic','heif','bmp','svg'].indexOf(getExt(n))!==-1;}
-function isVideoFile(n){return ['mp4','mov','webm','mkv','avi','m4v','3gp'].indexOf(getExt(n))!==-1;}
-function isAudioFile(n){return ['mp3','wav','m4a','ogg','aac','flac'].indexOf(getExt(n))!==-1;}
-function getCategory(n){return isImageFile(n)?'Images':isVideoFile(n)?'Videos':'Other';}
-function getFileLabel(n){var e=getExt(n);if(!e)return 'FILE';if(e==='pdf')return 'PDF';if(e==='doc'||e==='docx')return 'WORD';if(e==='xls'||e==='xlsx'||e==='csv')return 'EXCEL';if(e==='ppt'||e==='pptx')return 'POWERPOINT';if(e==='zip'||e==='rar'||e==='7z')return 'ARCHIVE';if(e==='txt'||e==='rtf')return 'TEXT';return e.toUpperCase();}
-function formatSize(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';if(b<1073741824)return (b/1048576).toFixed(1)+' MB';return (b/1073741824).toFixed(2)+' GB';}
-function getPrivateUrl(p){return supabaseClient.storage.from(BUCKET).createSignedUrl(p,3600).then(function(r){return r.error?null:r.data.signedUrl;});}
-function getUserId(){try{var u=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe?Telegram.WebApp.initDataUnsafe.user:null;if(u&&u.id)return 'tg_'+u.id;}catch(e){}var id=localStorage.getItem('safebox_web_id');if(!id){id='web_'+Date.now()+'_'+Math.floor(Math.random()*1000000);localStorage.setItem('safebox_web_id',id);}return id;}
-function handleFileSelect(){var c=document.getElementById('file').files.length;if(!c)return;if(isUploading){alert('Please wait');return;}document.getElementById('selectedCount').textContent=c+' file(s) selected - uploading...';upload();}
-if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();try{Telegram.WebApp.setHeaderColor('#0f1115');Telegram.WebApp.setBackgroundColor('#0f1115');}catch(e){}var tgUser=Telegram.WebApp.initDataUnsafe?Telegram.WebApp.initDataUnsafe.user:null;if(tgUser)document.getElementById('userText').textContent='Logged in as @'+(tgUser.username||tgUser.first_name)+' - only you can see your files.';}
-  function upload(){if(!supabaseClient){alert('Supabase not connected.');return;}var files=document.getElementById('file').files;if(!files||!files.length)return;isUploading=true;var status=document.getElementById('uploadStatus'),success=0,failed=0,i=0;function next(){if(i>=files.length){status.textContent=failed===0?'Uploaded '+success+' file(s)':'Uploaded '+success+' file(s), '+failed+' failed';document.getElementById('file').value='';document.getElementById('selectedCount').textContent='';isUploading=false;load();return;}var f=files[i];i++;if(f.size>50*1024*1024){failed++;status.textContent=f.name+' is too large - skipped';next();return;}var cat=getCategory(f.name);status.textContent='Uploading '+i+' of '+files.length+' to '+cat+' - '+f.name;var path=getUserId()+'/'+cat+'/'+Date.now()+'_'+i+'_'+f.name.replace(/\s/g,'_');supabaseClient.storage.from(BUCKET).upload(path,f).then(function(r){if(r.error)failed++;else success++;next();});}next();}
-function load(){if(!supabaseClient)return;var folder=getUserId(),g=document.getElementById('gallery');g.innerHTML='';var folders=[folder,folder+'/Images',folder+'/Videos',folder+'/Other'],all=[],total=0,counts={Images:0,Videos:0,Other:0},bytes={Images:0,Videos:0,Other:0},fi=0;function nextFolder(){if(fi>=folders.length){finish();return;}var fp=folders[fi];fi++;supabaseClient.storage.from(BUCKET).list(fp,{limit:100}).then(function(r){if(r.data)r.data.forEach(function(file){if(file.name==='.emptyFolderPlaceholder')return;if(file.metadata===null&&file.name.indexOf('.')===-1)return;var full,cat;if(fp===folder){full=folder+'/'+file.name;cat=getCategory(file.name);}else{full=fp+'/'+file.name;cat=fp.split('/').pop();}var size=file.metadata?(file.metadata.size||0):0;total+=size;counts[cat]++;bytes[cat]+=size;all.push({name:file.name,fullPath:full,category:cat});});nextFolder();});}function finish(){var pct=Math.min(100,total/STORAGE_LIMIT*100);document.getElementById('storageText').textContent=formatSize(total)+' of 1 GB';document.getElementById('storageBar').style.width=pct+'%';document.getElementById('storageDetail').textContent='Images: '+counts.Images+' files ('+formatSize(bytes.Images)+') - Videos: '+counts.Videos+' files ('+formatSize(bytes.Videos)+') - Other: '+counts.Other+' files ('+formatSize(bytes.Other)+') - '+pct.toFixed(1)+'% used';var filtered=currentTab==='All'?all:all.filter(function(f){return f.category===currentTab;});document.getElementById('fileCount').textContent='('+filtered.length+' file(s) in '+currentTab+')';if(!filtered.length){g.innerHTML='<p style="color:#9aa3b2">No files in '+currentTab+' yet</p>';return;}var idx=0;function nextFile(){if(idx>=filtered.length)return;var file=filtered[idx];idx++;getPrivateUrl(file.fullPath).then(function(url){if(!url){nextFile();return;}var div=document.createElement('div');div.className='item';var media;if(isImageFile(file.name)){media=document.createElement('img');media.src=url;}else if(isVideoFile(file.name)){media=document.createElement('video');media.src=url;media.controls=true;media.preload='metadata';media.playsInline=true;}else{media=document.createElement('div');media.className='filePreview';media.innerHTML='<b>'+(isAudioFile(file.name)?'AUDIO':getFileLabel(file.name))+'</b><span>Tap Download to open</span>';}var nameDiv=document.createElement('div');nameDiv.textContent=file.name;var tag=document.createElement('span');tag.className='folderLabel';tag.textContent=file.category;var dl=document.createElement('button');dl.className='download';dl.textContent='Download / Open';dl.onclick=function(){getPrivateUrl(file.fullPath).then(function(u){if(u)window.open(u,'_blank');});};var delBtn=document.createElement('button');delBtn.className='danger';delBtn.textContent='Delete';delBtn.onclick=function(){del(file.fullPath);};div.appendChild(media);div.appendChild(nameDiv);div.appendChild(tag);div.appendChild(dl);div.appendChild(delBtn);g.appendChild(div);nextFile();});}nextFile();}nextFolder();}
-function del(p){if(!confirm('Delete this?'))return;supabaseClient.storage.from(BUCKET).remove([p]).then(function(){load();});}
-updateLockScreen();
+</div>
+
+<script>
+const SUPABASE_URL="https://kahdkupoqeisfngenprt.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthaGRrdXBvcWVpc2ZuZ2VucHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NDkwMzIsImV4cCI6MjExMTUyNTAzMn0.0bLXolMEi9ElVInwm5MYOjWN2MVSbPichlAUfZv7FYs";
+const BUCKET="My Safe Box";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let mode="login", user=null;
+const $=id=>document.getElementById(id);
+
+function toggleMode(){
+  mode = mode==="login" ? "signup" : "login";
+  $("authTitle").textContent = mode==="login" ? "Welcome back" : "Create your vault";
+  $("authBtn").textContent = mode==="login" ? "Log In" : "Sign Up";
+  $("toggleBtn").textContent = mode==="login" ? "New here? Create account" : "Already have an account? Log in";
+  $("msg").textContent="";
+}
+
+async function handleAuth(){
+  const email=$("email").value.trim(), password=$("password").value;
+  if(!email||password.length<6){$("msg").textContent="Enter email and a password of 6+ characters";return;}
+  $("msg").textContent="Please wait...";
+  const res = mode==="signup"
+    ? await db.auth.signUp({email,password})
+    : await db.auth.signInWithPassword({email,password});
+  if(res.error){$("msg").textContent="❌ "+res.error.message;return;}
+  if(mode==="signup" && !res.data.session){
+    $("msg").textContent="Account created. Now log in.";
+    toggleMode(); return;
+  }
+  checkSession();
+}
+
+async function logout(){ await db.auth.signOut(); location.reload(); }
+
+async function checkSession(){
+  const {data}=await db.auth.getSession();
+  user=data.session?.user||null;
+  if(user){
+    $("authCard").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("userText").textContent="Vault for "+user.email;
+    load();
+  }
+}
+
+async function upload(){
+  const files=[...$("file").files];
+  if(!files.length){alert("Choose a file first");return;}
+  for(const f of files){
+    $("uploadStatus").textContent="Uploading "+f.name+"...";
+    const path=user.id+"/"+Date.now()+"_"+f.name.replace(/\s/g,"_");
+    const {error}=await db.storage.from(BUCKET).upload(path,f);
+    if(error){$("uploadStatus").textContent="❌ "+error.message;return;}
+  }
+  $("uploadStatus").textContent="Uploaded ✅";
+  $("file").value="";
+  load();
+}
+
+async function load(){
+  const g=$("gallery"); g.innerHTML="<p>Loading your vault...</p>";
+  const {data,error}=await db.storage.from(BUCKET).list(user.id,{limit:200,sortBy:{column:"created_at",order:"desc"}});
+  if(error){g.innerHTML="<p>❌ "+error.message+"</p>";return;}
+  const files=(data||[]).filter(f=>f.name!==".emptyFolderPlaceholder");
+  if(!files.length){g.innerHTML="<p style='color:#9aa3b2'>Your vault is empty. Upload your first file 🔒</p>";return;}
+  const paths=files.map(f=>user.id+"/"+f.name);
+  const {data:signed}=await db.storage.from(BUCKET).createSignedUrls(paths,3600);
+  g.innerHTML="";
+  files.forEach((f,i)=>{
+    const url=signed[i].signedUrl;
+    const clean=f.name.split("_").slice(1).join("_")||f.name;
+    const ext=clean.split(".").pop().toLowerCase();
+    let media;
+    if(["jpg","jpeg","png","gif","webp"].includes(ext)) media=`<img src="${url}">`;
+    else if(["mp4","webm","mov"].includes(ext)) media=`<video src="${url}" controls></video>`;
+    else media=`<div class="fileicon">📄</div>`;
+    const div=document.createElement("div"); div.className="item";
+    div.innerHTML=media+`<div class="name">${clean}</div>
+      <a href="${url}" download="${clean}"><button class="download">⬇️ Download</button></a>
+      <button class="danger">Delete</button>`;
+    div.querySelector(".danger").onclick=()=>del(paths[i]);
+    g.appendChild(div);
+  });
+}
+
+async function del(path){
+  if(!confirm("Delete this file permanently?"))return;
+  await db.storage.from(BUCKET).remove([path]);
+  load();
+}
+checkSession();
 </script>
 </body>
 </html>
